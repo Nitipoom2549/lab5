@@ -1,0 +1,124 @@
+# JFET Analyzer — Lab 05 (N-channel JFET)
+
+โปรแกรม Python สำหรับวิเคราะห์ **N-channel JFET** ตามแบบจำลอง Shockley และ Self-Bias:
+- กราฟ **ID–VDS** 3 โหมด (`VGS = 0`, `VGS < 0`, `VGS = VP`) วางข้างกันแบบ 1×3
+- กราฟ **ID–VGS** (Transfer Characteristic) พร้อมจุด Q
+- ภาพสถานะ channel/depletion 3 ระดับ
+- ค่า **Self-Bias Q-point** + การตรวจ Operating Region + WARNING
+- **หน้าเว็บ static report** (`outputs/report.html`) เปิดดูกราฟและผลคำนวณได้ในเบราว์เซอร์
+
+> เอกสารประกอบ: [`docs/design.md`](docs/design.md) · [`docs/validation.md`](docs/validation.md) · [`docs/ideas.md`](docs/ideas.md) · [`docs/ai-log.md`](docs/ai-log.md)
+
+## ความต้องการของระบบ
+
+- Python 3.10 ขึ้นไป (ทดสอบด้วย Python 3.14)
+- `matplotlib`
+- ไม่ต้องใช้ Flask/Django/SciPy/Pandas
+
+## ติดตั้ง
+
+```powershell
+py -m pip install --user matplotlib
+```
+
+(บนเครื่องนี้ `python` เป็น Store alias ที่ใช้ไม่ได้ ให้ใช้ `py`)
+
+## วิธีรัน
+
+รันทั้งหมด (3 โหมด) ด้วยค่าอ้างอิง:
+
+```powershell
+py src/main.py --idss 8 --vp=-4 --vdd 15 --rd 2 --rs 1 --mode all
+```
+
+ตัวอย่างผลลัพธ์:
+
+```
+IDQ = 2.000 mA
+VGSQ = -2.000 V
+VDSQ = 9.000 V
+VDS,sat = 2.000 V
+Region = saturation
+Status = PASS
+Figures: outputs\output_curves.png, outputs\transfer_curve.png, outputs\jfet_states.png
+Web report: outputs\report.html
+```
+
+เลือกโหมดเดียว:
+
+```powershell
+py src/main.py --idss 8 --vp=-4 --vdd 15 --rd 2 --rs 1 --mode cutoff
+```
+
+ตรวจจุดเดียว (probe) สำหรับ validation:
+
+```powershell
+py src/main.py --idss 8 --vp=-4 --vgs -2 --vds 1
+# ID = 1.500 mA | region = ohmic
+
+py src/main.py --idss 8 --vp=-4 --vgs -2 --vds 5
+# ID = 2.000 mA | region = saturation
+```
+
+กรณีแบบจำลองใช้ไม่ได้ (VDD ต่ำไป):
+
+```powershell
+py src/main.py --idss 8 --vp=-4 --vdd 6 --rd 2 --rs 1
+# VDSQ = 0.000 V < VDS,sat = 2.000 V
+# Status = WARNING: model not applicable (device in ohmic region)
+```
+
+## ไฟล์ผลลัพธ์
+
+| ไฟล์ | เนื้อหา |
+|---|---|
+| `outputs/output_curves.png` | ID–VDS 3 โหมด (1×3) + เขต Ohmic/Saturation + `VDS,sat` |
+| `outputs/transfer_curve.png` | ID–VGS + จุด Q |
+| `outputs/jfet_states.png` | channel/depletion 3 สถานะ |
+| `outputs/report.html` | รายงาน static รวมทุกกราฟและ Q-point |
+| `docs/circuit.svg` | วงจร Self-Bias (VDD, RD, JFET, RS, RG, GND) |
+
+![Output curves](outputs/output_curves.png)
+
+![Transfer curve](outputs/transfer_curve.png)
+
+![Device states](outputs/jfet_states.png)
+
+## โครงสร้างโปรเจกต์
+
+```
+lab5/
+├── README.md
+├── src/
+│   ├── jfet_model.py   # validation + Shockley + piecewise ID(VGS,VDS)
+│   ├── self_bias.py     # bisection + physical root + region check
+│   ├── plots.py         # กราฟ + device states + HTML report
+│   └── main.py          # CLI, probe mode, report
+├── tests/               # unittest (TDD)
+├── docs/
+│   ├── ideas.md
+│   ├── design.md
+│   ├── ai-log.md
+│   ├── validation.md
+│   ├── checklist.md
+│   └── circuit.svg
+└── outputs/             # ภาพและ report ที่สร้างจากการรัน
+```
+
+## หน่วยและแบบจำลอง
+
+- หน่วย: กระแส **mA**, ความต้านทาน **kΩ**, แรงดัน **V**
+- Transfer: `ID = IDSS (1 − VGS/VP)²` เมื่อ `VP ≤ VGS ≤ 0`; `VGS ≤ VP` = cutoff
+- Output: piecewise — ohmic เมื่อ `VDS < VGS − VP`, saturation เมื่อ `VDS ≥ VGS − VP`
+- Self-Bias: `VGS = −ID·RS`, `VDS = VDD − ID(RD + RS)`
+- เลือกรากด้วย bisection บน `[0, min(IDSS, |VP|/RS)]` เพื่อไม่ให้หลุดช่วง `VP ≤ VGS ≤ 0`
+
+**ข้อจำกัด:** เป็นแบบจำลอง DC อุดมคติ ไม่รวมอุณหภูมิ, breakdown, gate current, capacitance และไม่รองรับ `VGS > 0` หรือ `VP ≥ 0` (โปรแกรมจะแจ้ง error)
+
+## ทดสอบ
+
+```powershell
+py -m unittest discover -s tests -t . -v
+```
+
+ผลที่คาดหวัง: `OK` (26 tests)

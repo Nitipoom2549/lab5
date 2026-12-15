@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JFET Analyzer — Lab 05</title>
+<style>
+  body { margin: 0; background: #f3f7fa; color: #17344b;
+         font: 15px/1.7 "Tahoma", "Leelawadee UI", sans-serif; }
+  header { background: #103658; color: #fff; padding: 26px 24px; }
+  header h1 { margin: 0 0 6px; font-size: 24px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 22px 20px 40px; }
+  section { background: #fff; border: 1px solid #cedde7; border-radius: 10px;
+             padding: 18px 20px; margin: 16px 0; }
+  h2 { color: #103658; font-size: 18px; margin: 0 0 10px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border-bottom: 1px solid #cedde7; padding: 7px 10px; text-align: left; }
+  th { background: #eaf2f8; }
+  .warn { background: #fff4ea; border-left: 4px solid #a65a2c; color: #74421e;
+           padding: 10px 14px; border-radius: 4px; }
+  figure { margin: 0 0 18px; }
+  img { max-width: 100%; border: 1px solid #cedde7; border-radius: 8px; }
+  figcaption { color: #486275; font-size: 13px; padding-top: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>JFET Analyzer — N-channel</h1>
+  <p>IDSS = 8 mA · VP = -4 V · หน่วย mA / kΩ / V</p>
+</header>
+<main>
+  <section>
+    <h2>Q-point (Self-Bias)</h2>
+    <p class="warn">WARNING: model not applicable (device in ohmic region)</p>
+    <table>
+      <tr><th>ปริมาณ</th><th>ค่า</th></tr>
+      <tr><td>IDQ</td><td>2.000 mA</td></tr>
+      <tr><td>VGSQ</td><td>-2.000 V</td></tr>
+      <tr><td>VDSQ</td><td>0.000 V</td></tr>
+      <tr><td>VDS,sat</td><td>2.000 V</td></tr>
+      <tr><td>Region</td><td>ohmic</td></tr>
+      <tr><td>Status</td><td>WARNING: model not applicable (device in ohmic region)</td></tr>
+    </table>
+  </section>
+  <section>
+    <h2>โหมดที่แสดง</h2>
+    <table>
+      <tr><th>โหมด</th><th>VGS</th></tr>
+      <tr><td>vgs0</td><td>0 V</td></tr><tr><td>vgsneg</td><td>-2 V</td></tr><tr><td>cutoff</td><td>-4 V</td></tr>
+    </table>
+  </section>
+  <section>
+    <h2>กราฟ</h2>
+    <figure><img src="output_curves.png" alt="output_curves.png"><figcaption>output_curves.png</figcaption></figure><figure><img src="transfer_curve.png" alt="transfer_curve.png"><figcaption>transfer_curve.png</figcaption></figure><figure><img src="jfet_states.png" alt="jfet_states.png"><figcaption>jfet_states.png</figcaption></figure>
+  </section>
+</main>
+</body>
+</html>

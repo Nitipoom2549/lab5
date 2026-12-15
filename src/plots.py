@@ -13,11 +13,6 @@ from matplotlib.patches import FancyArrowPatch, Rectangle
 from src.jfet_model import output_curve, transfer_current
 
 _FONT_CANDIDATES = ("Tahoma", "Leelawadee UI", "DejaVu Sans")
-_MODE_LABELS = {
-    "vgs0": "VGS = 0 V",
-    "vgsneg": "VGS < 0",
-    "cutoff": "VGS = VP",
-}
 _MODE_ORDER = ("vgs0", "vgsneg", "cutoff")
 
 
@@ -32,8 +27,13 @@ def configure_font() -> None:
 
 
 def _mode_title(mode: str, vgs_v: float) -> str:
-    base = _MODE_LABELS.get(mode, f"VGS = {vgs_v:g} V")
-    return f"{base}  ({vgs_v:g} V)"
+    if mode == "vgs0":
+        return "โหมด VGS = 0 V"
+    if mode == "vgsneg":
+        return f"โหมด VGS = {vgs_v:g} V (< 0)"
+    if mode == "cutoff":
+        return f"โหมด VGS = VP ({vgs_v:g} V)"
+    return f"โหมด VGS = {vgs_v:g} V"
 
 
 def plot_output_curves(
@@ -120,7 +120,7 @@ def plot_transfer(
     ax.plot(vgs_values, id_values, color="#07766e", linewidth=2.4, label="Shockley")
     ax.axhline(idss_ma, color="#94b7c8", linestyle=":", linewidth=1)
     ax.axvline(vp_v, color="#94b7c8", linestyle=":", linewidth=1)
-    ax.text(vp_v + 0.08, idss_ma * 0.9, f"IDSS = {idss_ma:g} mA", fontsize=8, color="#486275")
+    ax.text(vp_v + 0.25, idss_ma * 1.02, f"IDSS = {idss_ma:g} mA", fontsize=8, color="#486275")
     ax.text(vp_v + 0.05, idss_ma * 0.45, f"VP = {vp_v:g} V", fontsize=8, color="#486275")
 
     markers = [("VGS = 0", 0.0), ("VGS < 0", vp_v / 2), ("VGS = VP", vp_v)]
@@ -143,7 +143,7 @@ def plot_transfer(
     ax.set_xlim(vp_v - 0.3, 0.3)
     ax.set_ylim(0, idss_ma * 1.1)
     ax.grid(True, alpha=0.3)
-    ax.legend(fontsize=8, loc="upper left")
+    ax.legend(fontsize=8, loc="lower right")
     fig.tight_layout()
     _save(fig, out_path)
     return out_path
@@ -183,24 +183,24 @@ def plot_device_states(
         )
 
         ax.text(5, 9.35, _mode_title(mode, vgs_v), ha="center", fontsize=11)
-        ax.text(5, 8.95, f"channel = {ratio * 100:.0f}%", ha="center", fontsize=8.5, color="#486275")
+        if ratio <= 0.0:
+            ax.text(
+                5,
+                8.95,
+                "channel = 0% · Pinch-off (channel ปิด)",
+                ha="center",
+                fontsize=8.5,
+                color="#a65a2c",
+            )
+        else:
+            ax.text(5, 8.95, f"channel = {ratio * 100:.0f}%", ha="center", fontsize=8.5, color="#486275")
 
         ax.text(5.6, 9.9, "Drain", ha="left", fontsize=8, color="#486275")
         ax.text(5.6, 0.5, "Source", ha="left", fontsize=8, color="#486275")
         ax.text(1.0, 5.0, "Gate", ha="left", fontsize=8, color="#486275")
         ax.add_patch(FancyArrowPatch((2.6, 5.0), (3.9, 5.0), arrowstyle="-|>", mutation_scale=12, color="#444"))
 
-        if ratio <= 0.0:
-            ax.text(
-                0.5,
-                0.06,
-                "Pinch-off: depletion ชนกัน channel ปิด",
-                transform=ax.transAxes,
-                ha="center",
-                fontsize=8.5,
-                color="#a65a2c",
-            )
-        else:
+        if ratio > 0.0:
             ax.annotate(
                 "Depletion layer",
                 xy=(5 + channel_width / 2 + 0.35, 5.2),

@@ -4,6 +4,10 @@ import argparse
 import os
 import sys
 
+if __package__ in (None, ""):
+    # Allow `py src/main.py` from the repository root.
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 from src.jfet_model import drain_current, validate_params
 from src.self_bias import solve_q_point
 
