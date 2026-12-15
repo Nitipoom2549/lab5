@@ -38,6 +38,19 @@ class TestInteractivePage(unittest.TestCase):
         self.assertNotIn("https://", text)
         self.assertNotIn("<script src=", text)
 
+    def test_embeds_model_and_selfcheck(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            text = self._write(tmp)
+        for name in (
+            "function drainCurrent",
+            "function transferCurrent",
+            "function solveQPoint",
+            "function runSelfCheck",
+        ):
+            self.assertIn(name, text)
+        for case in ("AC-01", "AC-02", "AC-03", "AC-04", "AC-05", "AC-06", "AC-07"):
+            self.assertIn(case, text)
+
 
 if __name__ == "__main__":
     unittest.main()

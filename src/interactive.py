@@ -196,6 +196,193 @@ _PAGE = Template(
     </table>
   </section>
 </main>
+<script>
+(function () {
+  "use strict";
+
+  var DEFAULTS = { idss: 8, vp: -4, vdd: 15, rd: 2, rs: 1, vgsneg: -2, vdsmax: 10 };
+
+  function validate(idss, vp) {
+    if (!isFinite(idss) || idss <= 0) throw new Error("IDSS must be > 0 mA");
+    if (!isFinite(vp) || vp >= 0) throw new Error("VP must be < 0 V for an N-channel JFET");
+  }
+
+  function transferCurrent(idss, vp, vgs) {
+    validate(idss, vp);
+    if (vgs > 0) throw new Error("VGS must be <= 0 V (model limit)");
+    if (vgs <= vp) return 0;
+    var r = 1 - vgs / vp;
+    return idss * r * r;
+  }
+
+  function drainCurrent(idss, vp, vgs, vds) {
+    validate(idss, vp);
+    if (vgs > 0) throw new Error("VGS must be <= 0 V (model limit)");
+    if (!isFinite(vds) || vds < 0) throw new Error("VDS must be >= 0 V");
+    if (vgs <= vp) return { id: 0, region: "cutoff" };
+    var vov = vgs - vp;
+    if (vds < vov) {
+      var id = (2 * idss / (vp * vp)) * (vgs - vp - vds / 2) * vds;
+      return { id: id, region: "ohmic" };
+    }
+    return { id: transferCurrent(idss, vp, vgs), region: "saturation" };
+  }
+
+  function solveQPoint(vdd, rd, rs, idss, vp) {
+    validate(idss, vp);
+    if (!isFinite(vdd) || vdd <= 0) throw new Error("VDD must be > 0 V");
+    if (!isFinite(rd) || rd < 0) throw new Error("RD must be >= 0 kOhm");
+    if (!isFinite(rs) || rs <= 0) throw new Error("RS must be > 0 kOhm");
+    function residual(id) { return id - idss * Math.pow(1 + id * rs / vp, 2); }
+    var a = 0;
+    var b = Math.min(idss, Math.abs(vp) / rs);
+    var fa = residual(a);
+    var fb = residual(b);
+    if (fa !== 0 && fb !== 0) {
+      if (fa * fb > 0) throw new Error("no root bracketed in the physical range");
+      for (var i = 0; i < 200; i++) {
+        var mid = (a + b) / 2;
+        var fm = residual(mid);
+        if (fm === 0 || (b - a) < 1e-12) { a = mid; b = mid; break; }
+        if (fa * fm < 0) { b = mid; } else { a = mid; fa = fm; }
+      }
+    }
+    var idq = (a + b) / 2;
+    var vgsq = -idq * rs;
+    var vdsq = vdd - idq * (rd + rs);
+    var vdsSat = vgsq - vp;
+    var region;
+    if (vdsq < 0) region = "invalid";
+    else if (vdsq >= vdsSat) region = "saturation";
+    else region = "ohmic";
+    var status;
+    if (region === "saturation") status = "PASS";
+    else if (region === "invalid") status = "WARNING: model not applicable (VDSQ < 0 V)";
+    else status = "WARNING: model not applicable (device in ohmic region)";
+    return { idq: idq, vgsq: vgsq, vdsq: vdsq, vdsSat: vdsSat, region: region, status: status };
+  }
+
+  function fmt(value, digits) {
+    var d = (digits === undefined) ? 2 : digits;
+    return Number(value.toFixed(d)).toString();
+  }
+
+  function approx(a, b) { return Math.abs(a - b) <= 1e-3; }
+
+  function runSelfCheck() {
+    var tbody = document.getElementById("selfcheck");
+    if (!tbody) return;
+    var rows = [];
+    function add(id, expected, actual, ok) {
+      rows.push({ id: id, expected: expected, actual: actual, ok: ok });
+    }
+    var r;
+    r = drainCurrent(8, -4, 0, 10);
+    add("AC-01", "8.000 mA / saturation", fmt(r.id, 3) + " mA / " + r.region,
+        approx(r.id, 8) && r.region === "saturation");
+    r = drainCurrent(8, -4, -4, 10);
+    add("AC-02", "0.000 mA / cutoff", fmt(r.id, 3) + " mA / " + r.region,
+        approx(r.id, 0) && r.region === "cutoff");
+    r = drainCurrent(8, -4, -2, 5);
+    add("AC-03", "2.000 mA / saturation", fmt(r.id, 3) + " mA / " + r.region,
+        approx(r.id, 2) && r.region === "saturation");
+    r = drainCurrent(8, -4, -2, 1);
+    add("AC-04", "1.500 mA / ohmic", fmt(r.id, 3) + " mA / " + r.region,
+        approx(r.id, 1.5) && r.region === "ohmic");
+    var q;
+    q = solveQPoint(15, 2, 1, 8, -4);
+    add("AC-05", "2.000 / -2.000 / 9.000 / saturation",
+        fmt(q.idq, 3) + " / " + fmt(q.vgsq, 3) + " / " + fmt(q.vdsq, 3) + " / " + q.region,
+        approx(q.idq, 2) && approx(q.vgsq, -2) && approx(q.vdsq, 9) && q.region === "saturation");
+    q = solveQPoint(6, 2, 1, 8, -4);
+    add("AC-06", "ohmic + WARNING", q.region + " / " + q.status,
+        q.region === "ohmic" && q.status.indexOf("WARNING") === 0);
+    var err = "";
+    try { solveQPoint(15, 2, 1, 8, 4); } catch (e) { err = e.message; }
+    add("AC-07", "error (VP >= 0)", err ? "error: " + err : "no error", !!err);
+    tbody.innerHTML = rows.map(function (row) {
+      return "<tr><td>" + row.id + "</td><td>" + row.expected + "</td><td>" +
+        row.actual + "</td><td class='" + (row.ok ? "pass" : "fail") + "'>" +
+        (row.ok ? "PASS" : "FAIL") + "</td></tr>";
+    }).join("");
+  }
+
+  function readNum(id) { return parseFloat(document.getElementById(id).value); }
+  function setText(id, value) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = value;
+  }
+
+  function syncOutputs() {
+    setText("idss-out", fmt(readNum("idss")) + " mA");
+    setText("vp-out", fmt(readNum("vp")) + " V");
+    setText("vdd-out", fmt(readNum("vdd")) + " V");
+    setText("rd-out", fmt(readNum("rd")) + " kΩ");
+    setText("rs-out", fmt(readNum("rs")) + " kΩ");
+    setText("vgsneg-out", fmt(readNum("vgsneg")) + " V");
+    setText("vdsmax-out", fmt(readNum("vdsmax")) + " V");
+  }
+
+  function syncVgsRange() {
+    var vp = readNum("vp");
+    var vgs = document.getElementById("vgsneg");
+    vgs.min = vp;
+    vgs.max = 0;
+    if (parseFloat(vgs.value) < vp) vgs.value = vp;
+    if (parseFloat(vgs.value) > 0) vgs.value = 0;
+  }
+
+  function renderQPoint() {
+    syncOutputs();
+    var idss = readNum("idss"), vp = readNum("vp"), vdd = readNum("vdd");
+    var rd = readNum("rd"), rs = readNum("rs");
+    var q = solveQPoint(vdd, rd, rs, idss, vp);
+    setText("idq", fmt(q.idq, 3) + " mA");
+    setText("vgsq", fmt(q.vgsq, 3) + " V");
+    setText("vdsq", fmt(q.vdsq, 3) + " V");
+    setText("vdssat", fmt(q.vdsSat, 3) + " V");
+    setText("region", q.region);
+    setText("status", q.status === "PASS" ? "PASS" : "WARNING");
+    var warning = document.getElementById("warning");
+    if (q.status === "PASS") {
+      warning.style.display = "none";
+      warning.textContent = "";
+    } else {
+      warning.style.display = "block";
+      warning.textContent = q.status;
+    }
+    window.__jfet = {
+      q: q, idss: idss, vp: vp, vdd: vdd, rd: rd, rs: rs,
+      vgsneg: readNum("vgsneg"), vdsmax: readNum("vdsmax")
+    };
+    return q;
+  }
+
+  function renderAll() {
+    renderQPoint();
+  }
+
+  function onInput() {
+    syncVgsRange();
+    renderAll();
+  }
+
+  ["idss", "vp", "vdd", "rd", "rs", "vgsneg", "vdsmax"].forEach(function (id) {
+    document.getElementById(id).addEventListener("input", onInput);
+  });
+
+  document.getElementById("reset").addEventListener("click", function () {
+    Object.keys(DEFAULTS).forEach(function (key) {
+      document.getElementById(key).value = DEFAULTS[key];
+    });
+    onInput();
+  });
+
+  syncVgsRange();
+  renderAll();
+  runSelfCheck();
+})();
+</script>
 </body>
 </html>
 """
