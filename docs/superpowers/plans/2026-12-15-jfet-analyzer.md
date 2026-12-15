@@ -458,7 +458,7 @@ git commit -m "lab5: jfet design and verification"
 
 ## Self-Review
 
-- **Spec coverage:** FR-01→Task 4, FR-02→Task 2, FR-03→Task 5, FR-04→Task 5, FR-05→Task 3, FR-06→Task 4, FR-07→Task 5, FR-08→Task 4; AC-01/03/04→Task 2+4, AC-02→Task 2+5, AC-05/06→Task 3, AC-07→Task 4; NFR-01→Global Constraints, NFR-02→Task 4, NFR-03/04→Global Constraints, NFR-05→Task 2 `points` cap
+- **Spec coverage:** FR-01→Task 4, FR-02→Task 2, FR-03→Task 5, FR-04→Task 5, FR-05→Task 3, FR-06→Task 4, FR-07→Task 5, FR-08→Task 4, FR-09→Task 5; AC-01/03/04→Task 2+4, AC-02→Task 2+5, AC-05/06→Task 3, AC-07→Task 4; NFR-01→Global Constraints, NFR-02→Task 4, NFR-03/04→Global Constraints, NFR-05→Task 2 `points` cap
 - **Step scan:** ทุก step มีคำสั่งหรือผลลัพธ์ที่ตรวจได้; ไม่มีขั้น "handle edge cases" ลอย ๆ — edge cases ผูกกับ test ใน Task 1–4
 - **Type consistency:** `drain_current` คืน `tuple[float, str]`, `solve_q_point` คืน dict ที่มีคีย์ `idq_ma/vgsq_v/vdsq_v/vds_sat_v/region/status`, plotting รับ `modes: dict[str, float]` เหมือนกันทุก task
 - **Review Focus:** VP ผิด→Task 4, VDS=0→Task 2, VGS=VP→Task 2, root ผิด→Task 3, ฟอนต์→Task 5, จำนวนจุด→Task 2

@@ -16,7 +16,7 @@
 | Remote ของ repo นี้ | ✅ | `origin` → https://github.com/Nitipoom2549/lab5 (branch `main`) |
 | Python | ⚠️ ใช้ `py` | `python`/`python3` เป็น Store alias ที่พัง — ต้องเรียก `py` (Python 3.14.2) |
 | pip | ✅ 25.3 | `py -m pip` |
-| matplotlib | ❌ ยังไม่ติดตั้ง | ต้อง `py -m pip install matplotlib` |
+| matplotlib | ✅ 3.11.2 (`--user`) | ติดตั้งแล้วและ import ผ่าน |
 | gh CLI | ❌ ไม่มี | ไม่จำเป็น ใช้ git push ผ่าน credential manager ได้ |
 | Superpowers skills | ✅ ติดตั้งแล้ว | plugin `superpowers@git+https://github.com/obra/superpowers.git` (active, commit 522986d) |
 
@@ -53,7 +53,7 @@ py -c "import matplotlib; print(matplotlib.__version__)"
 ### Step 0 — เตรียมโปรเจกต์ (0 นาที ก่อนเริ่ม)
 - [ ] ตัดสินใจชื่อ repo/โปรเจกต์: ใบงานตัวอย่างใช้ `jfet-analyzer`; repo ที่เชื่อมไว้ชื่อ `lab5` (ใช้ได้ ถ้า README ระบุชัดว่าเป็น JFET Analyzer)
 - [ ] ตรวจ `py --version` และ `git --version` ผ่าน
-- [ ] ติดตั้ง matplotlib: `py -m pip install matplotlib` แล้ว import ผ่าน
+- [x] ติดตั้ง matplotlib: `py -m pip install matplotlib` แล้ว import ผ่าน
 - [ ] `git status` ใน `C:\Users\b6809195\Documents\GitHub\lab5` ทำงาน (ไม่ขึ้น "not a git repository")
 - **หลักฐาน:** ภาพ/ข้อความผลรันคำสั่ง
 
@@ -193,4 +193,4 @@ py -c "import matplotlib; print(matplotlib.__version__)"
 | 7 Verification | ✅ | `docs/validation.md` 7 cases PASS + `outputs/report.html` |
 | 8 Commit/Push/Moodle | ⬜ | รอ commit รอบสุดท้าย + push + ส่ง URL/SHA |
 
-ผลทดสอบ: `py -m unittest discover -s tests -t .` → 26 tests OK
+ผลทดสอบ: `py -m unittest discover -s tests -t .` → 37 tests OK (test เขียนไฟล์ลง tempdir ไม่ทับ `outputs/`)

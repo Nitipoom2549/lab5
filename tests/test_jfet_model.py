@@ -26,6 +26,12 @@ class TestTransfer(unittest.TestCase):
     def test_at_minus_two_is_two_ma(self):
         self.assertAlmostEqual(transfer_current(8, -4, -2), 2.0, places=6)
 
+    def test_below_vp_is_cutoff_zero(self):
+        self.assertAlmostEqual(transfer_current(8, -4, -6), 0.0, places=9)
+
+    def test_validate_accepts_vgs_below_vp_as_cutoff(self):
+        validate_params(8, -4, -6)  # must not raise
+
 
 class TestDrainCurrent(unittest.TestCase):
     def test_saturation_at_zero_vgs(self):
@@ -45,6 +51,11 @@ class TestDrainCurrent(unittest.TestCase):
 
     def test_cutoff_at_vp(self):
         id_ma, region = drain_current(8, -4, -4, 10)
+        self.assertAlmostEqual(id_ma, 0.0, places=9)
+        self.assertEqual(region, "cutoff")
+
+    def test_below_vp_is_cutoff(self):
+        id_ma, region = drain_current(8, -4, -6, 10)
         self.assertAlmostEqual(id_ma, 0.0, places=9)
         self.assertEqual(region, "cutoff")
 

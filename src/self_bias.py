@@ -1,9 +1,6 @@
 """DC self-bias Q-point solver for an N-channel JFET."""
 
-from src.jfet_model import _require_finite, validate_params
-
-_EPS = 1e-9
-
+from src.jfet_model import require_finite, validate_params
 
 def _bisect(f, lo: float, hi: float, iterations: int = 200) -> float:
     f_lo = f(lo)
@@ -40,7 +37,7 @@ def solve_q_point(
     returned; the closed-form quadratic's second root (VGS < VP) is excluded.
     """
     validate_params(idss_ma, vp_v, 0.0)
-    _require_finite(vdd_v=vdd_v, rd_kohm=rd_kohm, rs_kohm=rs_kohm)
+    require_finite(vdd_v=vdd_v, rd_kohm=rd_kohm, rs_kohm=rs_kohm)
     if vdd_v <= 0:
         raise ValueError(f"VDD must be > 0 V, got {vdd_v}")
     if rd_kohm < 0:
@@ -58,17 +55,17 @@ def solve_q_point(
     vdsq_v = vdd_v - idq_ma * (rd_kohm + rs_kohm)
     vds_sat_v = vgsq_v - vp_v
 
-    if abs(idq_ma) < _EPS:
-        region = "cutoff"
-    elif vdsq_v >= 0 and vdsq_v >= vds_sat_v:
+    if vdsq_v < 0:
+        region = "invalid"
+    elif vdsq_v >= vds_sat_v:
         region = "saturation"
     else:
         region = "ohmic"
 
     if region == "saturation":
         status = "PASS"
-    elif region == "cutoff":
-        status = "WARNING: device is in cutoff (no drain current)"
+    elif region == "invalid":
+        status = "WARNING: model not applicable (VDSQ < 0 V)"
     else:
         status = "WARNING: model not applicable (device in ohmic region)"
 

@@ -5,7 +5,7 @@
 | โปรเจกต์ | JFET Analyzer (N-channel) |
 | ผู้จัดทำ | Nitipoom2549 |
 | วันที่ | 15 ธ.ค. 2026 |
-| สถานะ | **DRAFT — รอเจ้าของโปรเจกต์อนุมัติ** |
+| สถานะ | **APPROVED — อนุมัติโดยเจ้าของโปรเจกต์ (15 ธ.ค. 2026)** |
 | ขอบเขต | N-channel JFET, DC transfer + DC self-bias + output characteristic (ตามแบบจำลอง) |
 | หน่วยทั้งระบบ | กระแส mA · ความต้านทาน kΩ · แรงดัน V |
 
@@ -66,7 +66,7 @@
 |---|---|---|---|
 | `IDSS` | mA | `> 0` | finite, มากกว่าศูนย์ |
 | `VP` | V | `< 0` | ต้องเป็นลบ (N-channel) |
-| `VGS` | V | `VP ≤ VGS ≤ 0` | นอกช่วง → error (โหมด `VGS > 0` อยู่นอกแบบจำลอง) |
+| `VGS` | V | `≤ 0` | `VGS > 0` → error; `VGS ≤ VP` ถือเป็น cutoff (`ID = 0`) และแจ้ง warning ว่าแรงดันอยู่นอกช่วง Shockley |
 | `VDS` | V | `≥ 0` | ลบ → error |
 | `VDD` | V | `> 0` | มากกว่าศูนย์ |
 | `RD` | kΩ | `≥ 0` | ไม่ติดลบ |
@@ -80,7 +80,7 @@
 | `VGSQ` | V | `−IDQ·RS` |
 | `VDSQ` | V | `VDD − IDQ·(RD + RS)` |
 | `VDS,sat` | V | `VGSQ − VP` (ขอบเขต ohmic/saturation) |
-| `region` | — | `ohmic` / `saturation` / `cutoff` / `invalid` |
+| `region` | — | `ohmic` / `saturation` / `cutoff` / `invalid` (`invalid` = Q-point มี `VDSQ < 0`) |
 | `status` | — | `PASS` หรือ `WARNING: ...` |
 
 ## 6. Physical Model
@@ -168,15 +168,15 @@ py src/main.py --idss 8 --vp -4 --vdd 15 --rd 2 --rs 1 --mode vgs0
 | `--vdd` | 15 | VDD (V) |
 | `--rd` | 2 | RD (kΩ) |
 | `--rs` | 1 | RS (kΩ) |
-| `--vgs-neg` | `VP/2` | ค่า VGS สำหรับโหมด `vgsneg` |
-| `--vds-max` | `2·|VP| + 2` | เพดานแกน VDS (V) |
+| `--vgs-neg` | `VP/2` | ค่า VGS สำหรับโหมด `vgsneg` (ต้องอยู่ระหว่าง `VP` ถึง `0`) |
+| `--vds-max` | `2·|VP| + 2` | เพดานแกน VDS (V, ต้อง `> 0`) |
 | `--mode` | `all` | `vgs0` / `vgsneg` / `cutoff` / `all` (ควบคุม panel ของ `output_curves.png` เท่านั้น) |
 | `--vgs` | — | (probe) ตรวจจุดเดียว: ต้องมาคู่กับ `--vds` |
 | `--vds` | — | (probe) ตรวจจุดเดียว: ต้องมาคู่กับ `--vgs` |
 | `--outdir` | `outputs` | โฟลเดอร์เก็บภาพ |
 
 **Exit codes:** `0` = สำเร็จ (รวมกรณีมี WARNING จากแบบจำลอง เช่น AC-06) · `2` = input ไม่ผ่าน validation (AC-07) และไม่สร้างไฟล์ใหม่
-**Probe mode:** ถ้าให้ทั้ง `--vgs` และ `--vds` → พิมพ์ `ID`, region และ warning แล้วจบ (ไม่สร้างกราฟ) ใช้สร้างค่า Observed ใน `validation.md` ได้ด้วยคำสั่งเดียว
+**Probe mode:** ถ้าให้ทั้ง `--vgs` และ `--vds` → พิมพ์ `ID`, region และ warning แล้วจบ (ไม่สร้างกราฟ) ใช้สร้างค่า Observed ใน `validation.md` ได้ด้วยคำสั่งเดียว; ถ้า region เป็น `cutoff` จะพิมพ์ `WARNING` ทาง console ด้วย
 **`--mode`:** เปลี่ยนเฉพาะจำนวน panel ใน `output_curves.png`; `transfer_curve.png` และ `jfet_states.png` ถูกสร้างทุกครั้ง
 
 ## 9. Output Artifacts

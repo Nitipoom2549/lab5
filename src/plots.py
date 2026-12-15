@@ -1,6 +1,7 @@
 """Matplotlib figures for the JFET analyzer (Thai labels + EN symbols)."""
 
 import os
+from html import escape
 
 import matplotlib
 
@@ -19,11 +20,15 @@ _MODE_ORDER = ("vgs0", "vgsneg", "cutoff")
 def configure_font() -> None:
     """Pick the first installed Thai-capable font and fix the minus sign."""
     available = {font.name for font in font_manager.fontManager.ttflist}
+    chosen = _FONT_CANDIDATES[-1]
     for name in _FONT_CANDIDATES:
         if name in available:
-            rcParams["font.family"] = name
+            chosen = name
             break
+    rcParams["font.family"] = chosen
     rcParams["axes.unicode_minus"] = False
+    if chosen == "DejaVu Sans":
+        print("WARNING: no Thai-capable font found; Thai labels may render as boxes")
 
 
 def _mode_title(mode: str, vgs_v: float) -> str:
@@ -63,14 +68,24 @@ def plot_output_curves(
             ax.axvspan(0, min(vov, vds_max_v), color="#e3f2ec", label="เขต Ohmic")
             if vov < vds_max_v:
                 ax.axvspan(vov, vds_max_v, color="#eef3fb", label="เขต Saturation")
-            ax.axvline(vov, color="#a65a2c", linestyle="--", linewidth=1.2)
-            ax.annotate(
-                f"VDS,sat = {vov:.2f} V",
-                xy=(vov, idss_ma * 0.15),
-                xytext=(vov + 0.35, idss_ma * 0.3),
-                fontsize=8,
-                color="#815025",
-            )
+                ax.axvline(vov, color="#a65a2c", linestyle="--", linewidth=1.2)
+                ax.annotate(
+                    f"VDS,sat = {vov:.2f} V",
+                    xy=(vov, idss_ma * 0.15),
+                    xytext=(vov + 0.35, idss_ma * 0.3),
+                    fontsize=8,
+                    color="#815025",
+                )
+            else:
+                ax.text(
+                    0.5,
+                    0.72,
+                    f"VDS,sat = {vov:.2f} V (เกินช่วงแกน VDS,max)",
+                    transform=ax.transAxes,
+                    ha="center",
+                    fontsize=8,
+                    color="#815025",
+                )
 
         ax.plot(vds_values, id_values, color="#07766e", linewidth=2.2, label="ID")
         ax.set_title(_mode_title(mode, vgs_v), fontsize=11)
@@ -109,6 +124,7 @@ def plot_transfer(
     vp_v: float,
     q: dict | None,
     out_path: str,
+    vgs_neg_v: float | None = None,
 ) -> str:
     """Draw the Shockley transfer curve ID-VGS with mode and Q markers."""
     configure_font()
@@ -123,12 +139,21 @@ def plot_transfer(
     ax.text(vp_v + 0.25, idss_ma * 1.02, f"IDSS = {idss_ma:g} mA", fontsize=8, color="#486275")
     ax.text(vp_v + 0.05, idss_ma * 0.45, f"VP = {vp_v:g} V", fontsize=8, color="#486275")
 
-    markers = [("VGS = 0", 0.0), ("VGS < 0", vp_v / 2), ("VGS = VP", vp_v)]
+    vgs_neg = vp_v / 2 if vgs_neg_v is None else vgs_neg_v
+    markers = [("VGS = 0", 0.0), ("VGS < 0", vgs_neg), ("VGS = VP", vp_v)]
     for label, vgs in markers:
-        ax.plot([vgs], [transfer_current(idss_ma, vp_v, vgs)], "o", markersize=6, label=label)
+        ax.plot(
+            [vgs],
+            [transfer_current(idss_ma, vp_v, vgs)],
+            "o",
+            markersize=6,
+            markeredgecolor="white",
+            zorder=4,
+            label=label,
+        )
 
     if q is not None:
-        ax.plot([q["vgsq_v"]], [q["idq_ma"]], "*", markersize=14, color="#a65a2c", label="Q-point")
+        ax.plot([q["vgsq_v"]], [q["idq_ma"]], "*", markersize=14, color="#a65a2c", zorder=3, label="Q-point")
         ax.annotate(
             f"Q: {q['idq_ma']:.2f} mA, {q['vgsq_v']:.2f} V",
             xy=(q["vgsq_v"], q["idq_ma"]),
@@ -165,22 +190,25 @@ def plot_device_states(
 
     for ax, (mode, vgs_v) in zip(axes, selected):
         ratio = max(0.0, min(1.0, (vgs_v - vp_v) / abs(vp_v)))
-        channel_width = 0.25 + 3.1 * ratio
+        channel_width = 3.1 * ratio
 
         ax.set_xlim(0, 10)
         ax.set_ylim(0, 10)
         ax.axis("off")
 
         ax.add_patch(Rectangle((3.4, 1.2), 3.2, 7.6, facecolor="#e6ecf2", edgecolor="#9ab6c5"))
-        ax.add_patch(
-            Rectangle(
-                (5 - channel_width / 2, 1.2),
-                channel_width,
-                7.6,
-                facecolor="#3b78c3",
-                edgecolor="#2b5c96",
+        if channel_width > 0:
+            ax.add_patch(
+                Rectangle(
+                    (5 - channel_width / 2, 1.2),
+                    channel_width,
+                    7.6,
+                    facecolor="#3b78c3",
+                    edgecolor="#2b5c96",
+                )
             )
-        )
+        else:
+            ax.plot([5, 5], [1.2, 8.8], color="#9ab6c5", linestyle=":", linewidth=1)
 
         ax.text(5, 9.35, _mode_title(mode, vgs_v), ha="center", fontsize=11)
         if ratio <= 0.0:
@@ -227,17 +255,19 @@ def write_html_report(
     """Write a static HTML report with the generated figures (no server)."""
     figures = "".join(
         '<figure><img src="{name}" alt="{name}"><figcaption>{name}</figcaption></figure>'.format(
-            name=os.path.basename(path)
+            name=escape(os.path.basename(path))
         )
         for path in image_paths
     )
     mode_rows = "".join(
-        f"<tr><td>{key}</td><td>{value:g} V</td></tr>" for key, value in modes.items()
+        f"<tr><td>{escape(key)}</td><td>{value:g} V</td></tr>"
+        for key, value in modes.items()
     )
+    status = escape(q["status"])
     warning = (
         ""
         if q["status"] == "PASS"
-        else f'<p class="warn">{q["status"]}</p>'
+        else f'<p class="warn">{status}</p>'
     )
     html = f"""<!doctype html>
 <html lang="th">
@@ -279,8 +309,8 @@ def write_html_report(
       <tr><td>VGSQ</td><td>{q['vgsq_v']:.3f} V</td></tr>
       <tr><td>VDSQ</td><td>{q['vdsq_v']:.3f} V</td></tr>
       <tr><td>VDS,sat</td><td>{q['vds_sat_v']:.3f} V</td></tr>
-      <tr><td>Region</td><td>{q['region']}</td></tr>
-      <tr><td>Status</td><td>{q['status']}</td></tr>
+      <tr><td>Region</td><td>{escape(q['region'])}</td></tr>
+      <tr><td>Status</td><td>{status}</td></tr>
     </table>
   </section>
   <section>

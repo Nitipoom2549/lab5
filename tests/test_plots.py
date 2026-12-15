@@ -7,6 +7,7 @@ from src.plots import (
     plot_device_states,
     plot_output_curves,
     plot_transfer,
+    write_html_report,
 )
 
 
@@ -45,6 +46,35 @@ class TestPlots(unittest.TestCase):
 
     def test_font_config_does_not_crash(self):
         configure_font()
+
+    def test_html_report_references_existing_figures(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            images = []
+            for name in ("output_curves.png", "transfer_curve.png", "jfet_states.png"):
+                path = os.path.join(tmp, name)
+                with open(path, "wb") as handle:
+                    handle.write(b"png")
+                images.append(path)
+            q = {
+                "idq_ma": 2.0,
+                "vgsq_v": -2.0,
+                "vdsq_v": 9.0,
+                "vds_sat_v": 2.0,
+                "region": "ohmic",
+                "status": "WARNING: <script>alert(1)</script>",
+            }
+            out = os.path.join(tmp, "report.html")
+            result = write_html_report(
+                8, -4, q, {"vgs0": 0.0, "vgsneg": -2.0, "cutoff": -4.0}, images, out
+            )
+            self.assertEqual(result, out)
+            with open(out, encoding="utf-8") as handle:
+                text = handle.read()
+            self.assertNotIn("<script>", text)
+            self.assertIn("&lt;script&gt;", text)
+            for name in ("output_curves.png", "transfer_curve.png", "jfet_states.png"):
+                self.assertIn(f'src="{name}"', text)
+                self.assertTrue(os.path.exists(os.path.join(tmp, name)))
 
 
 if __name__ == "__main__":

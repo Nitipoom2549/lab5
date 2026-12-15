@@ -1,19 +1,21 @@
 # Validation — JFET Analyzer (Lab 05)
 
 วันที่รัน: 15 ธ.ค. 2026 · เครื่อง: Windows, Python 3.14.2 (`py`), matplotlib 3.11.2
-คำสั่งทดสอบทั้งหมด: `py -m unittest discover -s tests -t .` → **26 tests OK**
+คำสั่งทดสอบทั้งหมด: `py -m unittest discover -s tests -t .` → **37 tests OK**
 
 ## 1. ตารางผลตรวจ (Expected คำนวณมือ vs Observed จากโปรแกรม)
 
 | Case | Input / เงื่อนไข | Expected (คำนวณมือ) | Observed (โปรแกรมจริง) | ผล |
 |---|---|---|---|---|
 | J1 | `IDSS=8 mA, VP=−4 V, VGS=0, VDS=10 V` | `ID = 8.000 mA`, saturation | `ID = 8.000 mA`, saturation | **PASS** |
-| J2 | `VGS=VP=−4 V, VDS=10 V` | `ID = 0`, cutoff | `ID = 0.000 mA`, cutoff | **PASS** |
+| J2 | `VGS=VP=−4 V, VDS=10 V` | `ID = 0`, cutoff + warning | `ID = 0.000 mA`, cutoff, `WARNING: device is in cutoff` | **PASS** |
 | J3 | `VGS=−2 V, VDS=5 V` | `ID = 2.000 mA`, saturation | `ID = 2.000 mA`, saturation | **PASS** |
 | J4 | `VDD=15, RD=2, RS=1, IDSS=8, VP=−4` | `IDQ=2.000 mA, VGSQ=−2.000 V, VDSQ=9.000 V`, saturation | `IDQ=2.000, VGSQ=−2.000, VDSQ=9.000`, saturation | **PASS** |
 | J5 | เปลี่ยน `VDD=6 V` (ค่าอื่นเดิม) | `VDSQ=0.000 V < VDS,sat=2.000 V` → WARNING | `VDSQ=0.000, VDS,sat=2.000`, `WARNING: model not applicable` | **PASS** |
 | J6 | `VP=+4 V` | error, exit code 2, ไม่สร้างผลลัพธ์ | `ERROR: VP must be < 0 V ...`, exit 2 | **PASS** |
 | J7 | `VGS=−2 V, VDS=1 V` | `ID = 1.500 mA`, ohmic | `ID = 1.500 mA`, ohmic | **PASS** |
+| J8 | `--vgs-neg 1` (VP=−4 V) | error ชัดเจน, exit 2, ไม่พิมพ์ Q-point | `ERROR: --vgs-neg must be between VP (-4 V) and 0 V, got 1 V`, exit 2 | **PASS** |
+| J9 | `--vds-max 0` | error ชัดเจน, exit 2 | `ERROR: --vds-max must be > 0 V, got 0.0`, exit 2 | **PASS** |
 
 คำสั่งที่ใช้ (คัดลอกจาก terminal จริง):
 
@@ -23,6 +25,7 @@ py src/main.py --idss 8 --vp=-4 --vgs=0 --vds 10
 
 py src/main.py --idss 8 --vp=-4 --vgs=-4 --vds 10
 # ID = 0.000 mA | region = cutoff
+# WARNING: device is in cutoff (no drain current)
 
 py src/main.py --idss 8 --vp=-4 --vgs -2 --vds 5
 # ID = 2.000 mA | region = saturation

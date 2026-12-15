@@ -26,6 +26,12 @@ class TestQPoint(unittest.TestCase):
         with self.assertRaises(ValueError):
             solve_q_point(15, 2, 1, 8, 4)
 
+    def test_negative_vdsq_is_invalid(self):
+        q = solve_q_point(1, 2, 1, 8, -4)
+        self.assertLess(q["vdsq_v"], 0)
+        self.assertEqual(q["region"], "invalid")
+        self.assertTrue(q["status"].startswith("WARNING"))
+
     def test_rejects_zero_rs(self):
         with self.assertRaises(ValueError):
             solve_q_point(15, 2, 0, 8, -4)

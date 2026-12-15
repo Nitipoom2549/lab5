@@ -42,12 +42,25 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _validate_cli(args) -> None:
+    """Validate every CLI input before printing or writing anything."""
+    validate_params(args.idss, args.vp, 0.0)
+    vgs_neg = args.vp / 2 if args.vgs_neg is None else args.vgs_neg
+    if not (args.vp <= vgs_neg <= 0):
+        raise ValueError(
+            f"--vgs-neg must be between VP ({args.vp:g} V) and 0 V, got {vgs_neg:g} V"
+        )
+    if args.vds_max is not None and args.vds_max <= 0:
+        raise ValueError(f"--vds-max must be > 0 V, got {args.vds_max}")
+    if (args.vgs is None) != (args.vds is None):
+        raise ValueError("--vgs and --vds must be used together")
+
+
 def _probe(args) -> int:
-    if args.vgs is None or args.vds is None:
-        print("ERROR: --vgs and --vds must be used together")
-        return 2
     id_ma, region = drain_current(args.idss, args.vp, args.vgs, args.vds)
     print(f"ID = {id_ma:.3f} mA | region = {region}")
+    if region == "cutoff":
+        print("WARNING: device is in cutoff (no drain current)")
     return 0
 
 
@@ -71,14 +84,23 @@ def _render(args, q: dict) -> None:
     vgs_neg = args.vp / 2 if args.vgs_neg is None else args.vgs_neg
     vds_max = 2 * abs(args.vp) + 2 if args.vds_max is None else args.vds_max
     modes = {"vgs0": 0.0, "vgsneg": vgs_neg, "cutoff": args.vp}
-    if args.mode != "all":
-        modes = {args.mode: modes[args.mode]}
+    curve_modes = modes if args.mode == "all" else {args.mode: modes[args.mode]}
 
     os.makedirs(args.outdir, exist_ok=True)
     artifacts = [
-        plot_output_curves(args.idss, args.vp, modes, vds_max, os.path.join(args.outdir, "output_curves.png")),
-        plot_transfer(args.idss, args.vp, q, os.path.join(args.outdir, "transfer_curve.png")),
-        plot_device_states(args.idss, args.vp, modes, os.path.join(args.outdir, "jfet_states.png")),
+        plot_output_curves(
+            args.idss, args.vp, curve_modes, vds_max, os.path.join(args.outdir, "output_curves.png")
+        ),
+        plot_transfer(
+            args.idss,
+            args.vp,
+            q,
+            os.path.join(args.outdir, "transfer_curve.png"),
+            vgs_neg_v=vgs_neg,
+        ),
+        plot_device_states(
+            args.idss, args.vp, modes, os.path.join(args.outdir, "jfet_states.png")
+        ),
     ]
     report = write_html_report(
         args.idss, args.vp, q, modes, artifacts, os.path.join(args.outdir, "report.html")
@@ -90,8 +112,8 @@ def _render(args, q: dict) -> None:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
-        validate_params(args.idss, args.vp, 0.0)
-        if args.vgs is not None or args.vds is not None:
+        _validate_cli(args)
+        if args.vgs is not None:
             return _probe(args)
         q = solve_q_point(args.vdd, args.rd, args.rs, args.idss, args.vp)
         _report(q)
