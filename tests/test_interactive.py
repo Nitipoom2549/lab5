@@ -61,6 +61,24 @@ class TestInteractivePage(unittest.TestCase):
         for cond in ("VGS = 0 V", "VP &lt; VGS &lt; 0", "VGS &lt;= VP"):
             self.assertIn(cond, text)
 
+    def test_has_self_bias_circuit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            text = self._write(tmp)
+        self.assertIn('id="circuit"', text)
+        for label in (
+            "+VDD",
+            "RD",
+            "Q1 (N-JFET)",
+            "RG",
+            "1 MΩ (typical)",
+            "RS",
+            "GND",
+            "IG ≈ 0",
+        ):
+            self.assertIn(label, text)
+        for name in ("c-vdd", "c-rd", "c-rs"):
+            self.assertIn(f'id="{name}"', text)
+
 
 if __name__ == "__main__":
     unittest.main()

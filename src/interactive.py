@@ -58,6 +58,7 @@ _PAGE = Template(
            gap: 14px; align-items: start; }
   .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .plot { width: 100%; height: auto; display: block; background: #fff; }
+  #circuit { width: 100%; height: auto; max-height: 440px; display: block; }
   .cond { font-size: 12px; color: #486275; margin: 2px 0 6px; }
   .state-row { display: grid; grid-template-columns: 110px 1fr 130px; gap: 10px;
                align-items: center; margin: 6px 0; }
@@ -154,7 +155,54 @@ _PAGE = Template(
   <div class="grid2">
     <section>
       <h2>Panel A · วงจร Self-Bias</h2>
-      <div id="circuit-slot"></div>
+      <svg id="circuit" viewBox="0 0 360 440" role="img" aria-label="วงจร Self-Bias ของ N-channel JFET">
+        <defs>
+          <marker id="jarrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0 0 L8 4 L0 8 Z" fill="#395f75"/>
+          </marker>
+        </defs>
+        <rect width="360" height="440" fill="#f7fafc" rx="10"/>
+        <g stroke="#395f75" stroke-width="2.5" fill="none" stroke-linecap="round">
+          <path d="M250 30 V50"/>
+          <rect x="238" y="50" width="24" height="56" fill="#ffffff"/>
+          <path d="M250 106 V150"/>
+          <path d="M250 150 V240" stroke-width="5"/>
+          <path d="M250 165 H282"/>
+          <path d="M250 225 H282"/>
+          <path d="M250 240 V290"/>
+          <rect x="238" y="290" width="24" height="56" fill="#ffffff"/>
+          <path d="M250 346 V380"/>
+          <path d="M150 195 H232"/>
+          <path d="M232 165 V225"/>
+          <path d="M232 195 H246" marker-end="url(#jarrow)"/>
+          <path d="M150 195 V290"/>
+          <rect x="138" y="290" width="24" height="56" fill="#ffffff"/>
+          <path d="M150 346 V380"/>
+          <path d="M150 380 H250"/>
+          <path d="M200 380 V388"/>
+          <path d="M184 388 H216"/>
+          <path d="M190 395 H210"/>
+          <path d="M196 402 H204"/>
+        </g>
+        <g fill="#395f75">
+          <circle cx="250" cy="30" r="4"/>
+          <circle cx="150" cy="195" r="4"/>
+        </g>
+        <g fill="#17344b" font-family="Tahoma, sans-serif" font-size="13">
+          <text x="250" y="20" text-anchor="middle" font-weight="700" id="c-vdd">+VDD 15 V</text>
+          <text x="274" y="82" font-weight="700" id="c-rd">RD 2 kΩ</text>
+          <text x="274" y="322" font-weight="700" id="c-rs">RS 1 kΩ</text>
+          <text x="110" y="322" font-weight="700">RG</text>
+          <text x="80" y="338" font-size="11" fill="#486275">1 MΩ (typical)</text>
+          <text x="290" y="169" font-weight="700">D</text>
+          <text x="290" y="229" font-weight="700">S</text>
+          <text x="136" y="190" font-weight="700">G</text>
+          <text x="290" y="200" font-size="12">Q1 (N-JFET)</text>
+          <text x="200" y="424" text-anchor="middle" font-weight="700">GND</text>
+          <text x="24" y="170" font-size="12" fill="#486275">Gate current</text>
+          <text x="24" y="188" font-size="12" fill="#486275">IG ≈ 0</text>
+        </g>
+      </svg>
     </section>
     <section>
       <h2>Panel B · Transfer Characteristic</h2>
@@ -541,6 +589,12 @@ _PAGE = Template(
     }).join("");
   }
 
+  function updateCircuit() {
+    setText("c-vdd", "+VDD " + fmt(readNum("vdd")) + " V");
+    setText("c-rd", "RD " + fmt(readNum("rd")) + " kΩ");
+    setText("c-rs", "RS " + fmt(readNum("rs")) + " kΩ");
+  }
+
   function renderAll() {
     var q = renderQPoint();
     var idss = readNum("idss"), vp = readNum("vp");
@@ -550,6 +604,7 @@ _PAGE = Template(
     drawOutput("out2", idss, vp, vp, vdsMax);
     drawTransfer(idss, vp, q, vgsNeg);
     drawStates(vp, vgsNeg);
+    updateCircuit();
     setText("cond0", "VGS = 0 V (saturation, ID = IDSS)");
     if (vgsNeg <= vp) setText("cond1", "VGS = VP = " + fmt(vp) + " V (cutoff)");
     else setText("cond1", "VP = " + fmt(vp) + " V < VGS = " + fmt(vgsNeg) + " V < 0 V");
