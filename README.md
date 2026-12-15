@@ -6,6 +6,7 @@
 - ภาพสถานะ channel/depletion 3 ระดับ
 - ค่า **Self-Bias Q-point** + การตรวจ Operating Region + WARNING
 - **หน้าเว็บ static report** (`outputs/report.html`) เปิดดูกราฟและผลคำนวณได้ในเบราว์เซอร์
+- **หน้าเว็บ interactive** (`outputs/interactive.html`) ปรับ `IDSS/VP/VDD/RD/RS/VGS<0/VDS,max` ด้วยสไลเดอร์ แล้ว Q-point, กราฟ, สถานะ channel และวงจรอัปเดตทันที
 
 > เอกสารประกอบ: [`docs/design.md`](docs/design.md) · [`docs/validation.md`](docs/validation.md) · [`docs/ideas.md`](docs/ideas.md) · [`docs/ai-log.md`](docs/ai-log.md)
 
@@ -42,7 +43,17 @@ Region = saturation
 Status = PASS
 Figures: outputs\output_curves.png, outputs\transfer_curve.png, outputs\jfet_states.png
 Web report: outputs\report.html
+Interactive page: outputs\interactive.html
 ```
+
+## หน้าเว็บ interactive
+
+หลังรันคำสั่งข้างบน เปิด `outputs/interactive.html` ในเบราว์เซอร์ (ดับเบิลคลิกได้ ไม่ต้องมี server):
+
+- สไลเดอร์ `IDSS`, `VP`, `VDD`, `RD`, `RS`, `VGS < 0`, `VDS,max`
+- Q-point + WARNING อัปเดตทันที; เงื่อนไขแต่ละโหมดแสดงกำกับ (`VGS = 0`, `VP < VGS < 0`, `VGS <= VP`)
+- ภาพวงจร Self-Bias, Transfer curve, Output 3 โหมด, Channel state
+- ตาราง Self-check AC-01…AC-07 ตรวจค่าเทียบกับ Python ทุกครั้งที่โหลด
 
 เลือกโหมดเดียว:
 
@@ -76,6 +87,7 @@ py src/main.py --idss 8 --vp=-4 --vdd 6 --rd 2 --rs 1
 | `outputs/transfer_curve.png` | ID–VGS + จุด Q |
 | `outputs/jfet_states.png` | channel/depletion 3 สถานะ |
 | `outputs/report.html` | รายงาน static รวมทุกกราฟและ Q-point |
+| `outputs/interactive.html` | หน้าเว็บ interactive (สไลเดอร์ + วงจร + กราฟ + self-check) |
 | `docs/circuit.svg` | วงจร Self-Bias (VDD, RD, JFET, RS, RG, GND) |
 
 ![Output curves](outputs/output_curves.png)

@@ -47,6 +47,7 @@
 | FR-07 | วาดภาพสถานะ channel 3 ระดับ | `VGS` 3 ค่า | `outputs/jfet_states.png` |
 | FR-08 | เลือกโหมดที่แสดงผ่าน CLI | `--mode` | แสดงเฉพาะโหมดหรือทั้ง 3 โหมด |
 | FR-09 | สร้างหน้าเว็บ static report รวมกราฟและ Q-point | ผลคำนวณ + ไฟล์ภาพ | `outputs/report.html` (เปิดในเบราว์เซอร์ได้ ไม่มี server) |
+| FR-10 | หน้าเว็บ interactive ปรับค่าได้และอัปเดต Q-point/กราฟ/สถานะ/วงจรทันที | `IDSS`, `VP`, `VDD`, `RD`, `RS`, `VGS<0`, `VDS,max` | `outputs/interactive.html` + self-check AC-01…AC-07 |
 
 ## 4. Non-functional Requirements
 
@@ -188,6 +189,7 @@ py src/main.py --idss 8 --vp -4 --vdd 15 --rd 2 --rs 1 --mode vgs0
 | `outputs/jfet_states.png` | ภาพ channel/depletion 3 สถานะ (qualitative) |
 | `docs/circuit.svg` | วงจร Self-Bias (VDD, RD, JFET, RS, RG, GND) |
 | `outputs/report.html` | หน้าเว็บ static: Q-point, โหมด, รูปกราฟทั้งหมด |
+| `outputs/interactive.html` | หน้าเว็บ interactive: สไลเดอร์ปรับค่า, วงจร, กราฟ, self-check (vanilla JS, ไม่มี server) |
 
 หมายเหตุ: `jfet_states.png` เป็นภาพเชิงคุณภาพเพื่อการสอน (ไม่ใช้สเกลจริง) แสดงความกว้าง channel และ depletion; `docs/circuit.svg` เป็นภาพ schematic อย่างง่าย ระบุ `RG = 1 MΩ (typical)` เพราะ `RG` ไม่ใช่ input ของโปรแกรม
 

@@ -86,7 +86,13 @@ class TestCli(unittest.TestCase):
                 text = handle.read()
             for mode in ("vgs0", "vgsneg", "cutoff"):
                 self.assertIn(f"<td>{mode}</td>", text)
-            for name in ("output_curves.png", "transfer_curve.png", "jfet_states.png"):
+            for name in (
+                "output_curves.png",
+                "transfer_curve.png",
+                "jfet_states.png",
+                "report.html",
+                "interactive.html",
+            ):
                 self.assertTrue(os.path.exists(os.path.join(tmp, name)))
 
 

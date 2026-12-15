@@ -1,7 +1,7 @@
 # Validation — JFET Analyzer (Lab 05)
 
 วันที่รัน: 15 ธ.ค. 2026 · เครื่อง: Windows, Python 3.14.2 (`py`), matplotlib 3.11.2
-คำสั่งทดสอบทั้งหมด: `py -m unittest discover -s tests -t .` → **37 tests OK**
+คำสั่งทดสอบทั้งหมด: `py -m unittest discover -s tests -t .` → **42 tests OK**
 
 ## 1. ตารางผลตรวจ (Expected คำนวณมือ vs Observed จากโปรแกรม)
 
@@ -113,3 +113,20 @@ VDS,sat = 2.000 V
 - กราฟทั้ง 3 โหมดแยก panel ไม่ทับกัน และมีหน่วย `VDS (V)` / `ID (mA)` ครบ
 - โหมด `VGS = VP` เป็นเส้นที่ `ID = 0` พร้อมข้อความ Cutoff
 - ตัวเลขจากโปรแกรมตรงกับการคำนวณมือทั้ง 7 กรณี ไม่มีการปรับค่าให้ดูผ่าน
+
+## 4. Interactive page (`outputs/interactive.html`)
+
+ตรวจด้วยเบราว์เซอร์ (เปิดจาก `file://`) เทียบกับ spec `docs/superpowers/specs/2026-12-15-interactive-jfet-design.md`:
+
+| ID | ผล | หลักฐาน |
+|---|---|---|
+| IA-01 | PASS | slider ทั้ง 7 ตัวใช้งานได้, ไม่มี console error |
+| IA-02 | PASS | ค่าปริยาย: `IDQ=2, VGSQ=-2, VDSQ=9`, saturation, PASS |
+| IA-03 | PASS | `VDD=6` → WARNING ohmic; `VGS<0 = VP` → cutoff |
+| IA-04 | PASS | แสดง `VGS = 0`, `VP < VGS < 0`, `VGS = VP (cutoff)` |
+| IA-05 | PASS | วงจรมี `+VDD, RD, D, G, S, Q1, RG, R(1 MΩ), RS, GND, IG≈0` |
+| IA-06 | PASS | เปลี่ยนค่าแล้ว Q-point/กราฟ/วงจรอัปเดตพร้อมกัน (event `input`) |
+| IA-07 | PASS | ไม่มี external resource; self-check AC-01…AC-07 = 7/7 PASS |
+| IA-08 | PASS | `py -m unittest discover -s tests -t .` → 42 tests OK |
+
+หมายเหตุ: ค่าที่แสดงในหน้าเว็บคำนวณด้วย JS ชุดเดียวกับ Python (bisection + piecewise เดียวกัน) และมี self-check ในหน้าตรวจทุกครั้งที่โหลด; กรณี `VDS,max` เล็กกว่า `VDS,sat` จะแสดงข้อความ "เกินช่วงแกน" แทนการวาดเส้นตกขอบ

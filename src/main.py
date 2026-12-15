@@ -74,6 +74,7 @@ def _report(q: dict) -> None:
 
 
 def _render(args, q: dict) -> None:
+    from src.interactive import write_interactive_page
     from src.plots import (
         plot_device_states,
         plot_output_curves,
@@ -105,8 +106,19 @@ def _render(args, q: dict) -> None:
     report = write_html_report(
         args.idss, args.vp, q, modes, artifacts, os.path.join(args.outdir, "report.html")
     )
+    interactive = write_interactive_page(
+        args.idss,
+        args.vp,
+        args.vdd,
+        args.rd,
+        args.rs,
+        vgs_neg,
+        vds_max,
+        os.path.join(args.outdir, "interactive.html"),
+    )
     print(f"Figures: {', '.join(artifacts)}")
     print(f"Web report: {report}")
+    print(f"Interactive page: {interactive}")
 
 
 def main(argv: list[str] | None = None) -> int:

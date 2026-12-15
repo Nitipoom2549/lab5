@@ -190,7 +190,7 @@ py -c "import matplotlib; print(matplotlib.__version__)"
 | 4 Architecture | ✅ | Mermaid + module table + อนุมัติแล้ว |
 | 5 Transfer Model | ✅ | `src/jfet_model.py` + `outputs/transfer_curve.png` |
 | 6 Self-Bias | ✅ | `src/self_bias.py` + warning J5 |
-| 7 Verification | ✅ | `docs/validation.md` 7 cases PASS + `outputs/report.html` |
+| 7 Verification | ✅ | `docs/validation.md` 9 cases PASS + `outputs/report.html` + `outputs/interactive.html` (self-check 7/7) |
 | 8 Commit/Push/Moodle | ⬜ | รอ commit รอบสุดท้าย + push + ส่ง URL/SHA |
 
-ผลทดสอบ: `py -m unittest discover -s tests -t .` → 37 tests OK (test เขียนไฟล์ลง tempdir ไม่ทับ `outputs/`)
+ผลทดสอบ: `py -m unittest discover -s tests -t .` → 42 tests OK (test เขียนไฟล์ลง tempdir ไม่ทับ `outputs/`)

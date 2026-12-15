@@ -23,6 +23,7 @@
 | 7 | ต้องการให้อาจารย์เห็นว่าคิดเองและสั่ง AI อย่างไร | "ช่วยเสริมสิ่งที่คิดลงในไฟล์ที่จะตรวจให้คะแนน ... ว่าคิดแบบไหน สั่งอะไรไป" | สร้าง `docs/ai-log.md` นี้และเชื่อมกับ ideas/design | ยอมรับ |
 | 8 | อยากเห็นผลลัพธ์เป็นหน้าเว็บด้วย | "แสดงหน้าเว็บให้ดูด้วย" | เพิ่ม `outputs/report.html` (static) รวมกราฟ + Q-point + warning และเปิดในเบราว์เซอร์ | ยอมรับ (ไม่ใช้ web server ตามข้อจำกัดใบงาน) |
 | 9 | ต้องการตรวจงานรอบสุดท้ายก่อนส่ง | "review code" (dispatch reviewer subagent ตามสกิล `requesting-code-review`) | reviewer พบ 7 Important: test ทับ `outputs/`, `--mode` กรองภาพสถานะ, `--vgs-neg` ไม่ถูกส่งเข้า transfer/ไม่ validate, probe ไม่เตือน cutoff, HTML report ไม่มี test, spec `VGS < VP` ขัดกัน | รับทั้ง 7 ข้อ: ทำ test เป็น hermetic (tempdir), แยก `curve_modes` ออกจาก `modes`, validate ก่อนพิมพ์ผล, เพิ่ม warning/escape/test, ปรับ `design.md` ให้ `VGS ≤ VP` = cutoff; test เพิ่มจาก 26 → 37 |
+| 10 | อยากปรับค่าเองแล้วเห็นผลสด และอยากได้วงจรหน้าตาเหมือนใบงาน | "ทำใบงานเดิมและทำแบบวงจรแบบนี้" + ภาพวงจร Self-Bias | เสนอ 3 ทาง (เว็บ interactive / CLI / GUI) แล้วทำ `outputs/interactive.html` ด้วย vanilla JS + canvas/SVG; วงจรวาดใหม่ตามภาพใบงาน; Python CLI เป็นตัว generate ค่าเริ่มต้น | เลือกเว็บ interactive (ข้อ 1) และคงขอบเขต JFET ตามใบงาน (ไม่ทำ MOSFET) |
 
 ## 3. สิ่งที่ฉันคิดเองก่อน AI (สรุป)
 
