@@ -1,0 +1,43 @@
+import os
+import tempfile
+import unittest
+
+from src.interactive import write_interactive_page
+
+
+class TestInteractivePage(unittest.TestCase):
+    def _write(self, tmp, **over):
+        args = dict(
+            idss_ma=8,
+            vp_v=-4,
+            vdd_v=15,
+            rd_kohm=2,
+            rs_kohm=1,
+            vgs_neg_v=-2,
+            vds_max_v=10,
+        )
+        args.update(over)
+        path = os.path.join(tmp, "interactive.html")
+        self.assertEqual(write_interactive_page(**args, out_path=path), path)
+        with open(path, encoding="utf-8") as handle:
+            return handle.read()
+
+    def test_writes_controls_with_defaults(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            text = self._write(tmp)
+        for name in ("idss", "vp", "vdd", "rd", "rs", "vgsneg", "vdsmax"):
+            self.assertIn(f'id="{name}"', text)
+        self.assertIn('id="reset"', text)
+        self.assertIn('value="8"', text)
+        self.assertIn('value="-4"', text)
+
+    def test_has_no_external_resources(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            text = self._write(tmp)
+        self.assertNotIn("http://", text)
+        self.assertNotIn("https://", text)
+        self.assertNotIn("<script src=", text)
+
+
+if __name__ == "__main__":
+    unittest.main()
