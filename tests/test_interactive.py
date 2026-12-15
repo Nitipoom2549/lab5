@@ -51,6 +51,16 @@ class TestInteractivePage(unittest.TestCase):
         for case in ("AC-01", "AC-02", "AC-03", "AC-04", "AC-05", "AC-06", "AC-07"):
             self.assertIn(case, text)
 
+    def test_draws_curves_and_conditions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            text = self._write(tmp)
+        for name in ("out0", "out1", "out2", "transfer"):
+            self.assertIn(f'id="{name}"', text)
+        for fn in ("function drawOutput", "function drawTransfer", "function drawStates"):
+            self.assertIn(fn, text)
+        for cond in ("VGS = 0 V", "VP &lt; VGS &lt; 0", "VGS &lt;= VP"):
+            self.assertIn(cond, text)
+
 
 if __name__ == "__main__":
     unittest.main()

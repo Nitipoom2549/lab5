@@ -34,7 +34,7 @@ _PAGE = Template(
             padding: 16px 18px; margin: 14px 0; }
   h2 { color: var(--navy); font-size: 17px; margin: 0 0 10px; }
   h3 { color: var(--navy); font-size: 14px; margin: 0 0 6px; }
-  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
               gap: 10px 18px; }
   .control label { display: block; font-size: 12px; color: #486275; }
   .control .row { display: flex; align-items: center; gap: 8px; }
@@ -358,8 +358,202 @@ _PAGE = Template(
     return q;
   }
 
+  var PLOT_SIZE = { out0: [380, 300], out1: [380, 300], out2: [380, 300], transfer: [640, 420] };
+
+  function prepare(id) {
+    var canvas = document.getElementById(id);
+    var size = PLOT_SIZE[id] || [380, 300];
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = size[0] * dpr;
+    canvas.height = size[1] * dpr;
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, size[0], size[1]);
+    return { ctx: ctx, w: size[0], h: size[1] };
+  }
+
+  function frame(env, xMin, xMax, yMax, xLabel, yLabel) {
+    var ctx = env.ctx;
+    var p = { x0: 48, x1: env.w - 12, y0: 26, y1: env.h - 36 };
+    ctx.strokeStyle = "#395f75";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(p.x0, p.y0);
+    ctx.lineTo(p.x0, p.y1);
+    ctx.lineTo(p.x1, p.y1);
+    ctx.stroke();
+    ctx.font = "11px Tahoma, sans-serif";
+    ctx.fillStyle = "#486275";
+    ctx.textAlign = "center";
+    for (var i = 0; i <= 4; i++) {
+      var x = p.x0 + (p.x1 - p.x0) * i / 4;
+      var xv = xMin + (xMax - xMin) * i / 4;
+      ctx.fillText(fmt(xv), x, p.y1 + 14);
+      ctx.strokeStyle = "#e3eaf0";
+      ctx.beginPath(); ctx.moveTo(x, p.y0); ctx.lineTo(x, p.y1); ctx.stroke();
+    }
+    ctx.textAlign = "right";
+    for (var j = 0; j <= 4; j++) {
+      var y = p.y1 - (p.y1 - p.y0) * j / 4;
+      ctx.fillText(fmt(yMax * j / 4), p.x0 - 6, y + 4);
+      ctx.strokeStyle = "#e3eaf0";
+      ctx.beginPath(); ctx.moveTo(p.x0, y); ctx.lineTo(p.x1, y); ctx.stroke();
+    }
+    ctx.fillStyle = "#486275";
+    ctx.textAlign = "center";
+    ctx.fillText(xLabel, (p.x0 + p.x1) / 2, env.h - 6);
+    ctx.save();
+    ctx.translate(13, (p.y0 + p.y1) / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText(yLabel, 0, 0);
+    ctx.restore();
+    return p;
+  }
+
+  function px(v, xMin, xMax, p) {
+    return p.x0 + (v - xMin) / (xMax - xMin) * (p.x1 - p.x0);
+  }
+
+  function py(v, yMax, p) {
+    return p.y1 - (v / yMax) * (p.y1 - p.y0);
+  }
+
+  function drawOutput(id, idss, vp, vgs, vdsMax) {
+    var env = prepare(id);
+    var ctx = env.ctx;
+    var yMax = idss * 1.15;
+    var p = frame(env, 0, vdsMax, yMax, "VDS (V)", "ID (mA)");
+    var vov = vgs - vp;
+
+    if (vov > 0) {
+      var xb = px(Math.min(vov, vdsMax), 0, vdsMax, p);
+      ctx.fillStyle = "#e3f2ec";
+      ctx.fillRect(p.x0, p.y0, xb - p.x0, p.y1 - p.y0);
+      if (vov < vdsMax) {
+        ctx.fillStyle = "#eef3fb";
+        ctx.fillRect(xb, p.y0, p.x1 - xb, p.y1 - p.y0);
+        ctx.strokeStyle = "#a65a2c";
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(xb, p.y0); ctx.lineTo(xb, p.y1); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#815025";
+        ctx.font = "10px Tahoma, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("VDS,sat = " + fmt(vov, 2) + " V", Math.min(xb + 4, p.x1 - 84), p.y0 + 12);
+      } else {
+        ctx.fillStyle = "#815025";
+        ctx.font = "10px Tahoma, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("VDS,sat = " + fmt(vov, 2) + " V (เกินช่วงแกน)", (p.x0 + p.x1) / 2, p.y0 + 12);
+      }
+    }
+
+    ctx.strokeStyle = "#07766e";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    for (var i = 0; i <= 200; i++) {
+      var vds = vdsMax * i / 200;
+      var r = drainCurrent(idss, vp, vgs, vds);
+      var x = px(vds, 0, vdsMax, p);
+      var y = py(r.id, yMax, p);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = "#17344b";
+    ctx.font = "bold 11px Tahoma, sans-serif";
+    ctx.textAlign = "center";
+    if (vgs === 0) ctx.fillText("VGS = 0 V", (p.x0 + p.x1) / 2, 16);
+    else if (vgs <= vp) ctx.fillText("VGS = VP (" + fmt(vp) + " V)", (p.x0 + p.x1) / 2, 16);
+    else ctx.fillText("VGS = " + fmt(vgs) + " V", (p.x0 + p.x1) / 2, 16);
+
+    if (vgs <= vp) {
+      ctx.fillStyle = "#a65a2c";
+      ctx.font = "bold 11px Tahoma, sans-serif";
+      ctx.fillText("Cutoff — ID = 0", (p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2);
+    }
+  }
+
+  function drawTransfer(idss, vp, q, vgsNeg) {
+    var env = prepare("transfer");
+    var ctx = env.ctx;
+    var yMax = idss * 1.1;
+    var p = frame(env, vp, 0, yMax, "VGS (V)", "ID (mA)");
+
+    ctx.strokeStyle = "#07766e";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    for (var i = 0; i <= 200; i++) {
+      var vgs = vp + (0 - vp) * i / 200;
+      var x = px(vgs, vp, 0, p);
+      var y = py(transferCurrent(idss, vp, vgs), yMax, p);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    var markers = [0, vgsNeg, vp];
+    for (var m = 0; m < markers.length; m++) {
+      var mv = markers[m];
+      ctx.fillStyle = "#2f6fb0";
+      ctx.beginPath();
+      ctx.arc(px(mv, vp, 0, p), py(transferCurrent(idss, vp, mv), yMax, p), 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (q) {
+      var qx = px(q.vgsq, vp, 0, p);
+      var qy = py(q.idq, yMax, p);
+      ctx.strokeStyle = "#a65a2c";
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(p.x0, qy); ctx.lineTo(qx, qy); ctx.lineTo(qx, p.y1); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#a65a2c";
+      ctx.font = "bold 22px Tahoma, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("★", qx, qy + 8);
+      ctx.font = "10px Tahoma, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("Q = " + fmt(q.idq, 2) + " mA, " + fmt(q.vgsq, 2) + " V", qx + 8, qy - 10);
+    }
+
+    ctx.fillStyle = "#486275";
+    ctx.font = "10px Tahoma, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("IDSS = " + fmt(idss) + " mA", p.x0 + 6, p.y0 + 12);
+    ctx.fillText("VP = " + fmt(vp) + " V", p.x0 + 6, p.y1 - 6);
+  }
+
+  function drawStates(vp, vgsNeg) {
+    var host = document.getElementById("states");
+    var modes = [
+      { label: "VGS = 0 V", vgs: 0 },
+      { label: "VGS = " + fmt(vgsNeg) + " V", vgs: vgsNeg },
+      { label: "VGS = VP (" + fmt(vp) + " V)", vgs: vp }
+    ];
+    host.innerHTML = modes.map(function (mode) {
+      var ratio = Math.max(0, Math.min(1, (mode.vgs - vp) / Math.abs(vp)));
+      var pct = Math.round(ratio * 100);
+      var note = pct === 0 ? "channel = 0% · Pinch-off" : "channel = " + pct + "%";
+      return "<div class='state-row'><div>" + mode.label + "</div>" +
+        "<div class='bar'><span style='width:" + pct + "%'></span></div>" +
+        "<div>" + note + "</div></div>";
+    }).join("");
+  }
+
   function renderAll() {
-    renderQPoint();
+    var q = renderQPoint();
+    var idss = readNum("idss"), vp = readNum("vp");
+    var vgsNeg = readNum("vgsneg"), vdsMax = readNum("vdsmax");
+    drawOutput("out0", idss, vp, 0, vdsMax);
+    drawOutput("out1", idss, vp, vgsNeg, vdsMax);
+    drawOutput("out2", idss, vp, vp, vdsMax);
+    drawTransfer(idss, vp, q, vgsNeg);
+    drawStates(vp, vgsNeg);
+    setText("cond0", "VGS = 0 V (saturation, ID = IDSS)");
+    if (vgsNeg <= vp) setText("cond1", "VGS = VP = " + fmt(vp) + " V (cutoff)");
+    else setText("cond1", "VP = " + fmt(vp) + " V < VGS = " + fmt(vgsNeg) + " V < 0 V");
+    setText("cond2", "VGS = VP = " + fmt(vp) + " V (cutoff)");
   }
 
   function onInput() {
