@@ -287,6 +287,13 @@
       ctx.arc(X(m[0]), Y(transfer(p.idss, p.vp, m[0])), 4, 0, 2 * Math.PI); ctx.fill();
       ctx.fillStyle = "#486275"; ctx.textAlign = "left"; ctx.fillText(m[1], X(m[0]) + 6, Y(0) - 8);
     });
+    ctx.save();
+    ctx.strokeStyle = "#a65a2c"; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(X(q.vgsq_v), Y(0)); ctx.lineTo(X(q.vgsq_v), Y(q.idq_ma));
+    ctx.moveTo(L, Y(q.idq_ma)); ctx.lineTo(X(q.vgsq_v), Y(q.idq_ma));
+    ctx.stroke();
+    ctx.restore();
     ctx.fillStyle = "#a65a2c"; ctx.font = bold;
     ctx.fillText("Q", X(q.vgsq_v) + 7, Y(q.idq_ma) - 7);
     ctx.beginPath(); ctx.arc(X(q.vgsq_v), Y(q.idq_ma), 5, 0, 2 * Math.PI); ctx.fill();
