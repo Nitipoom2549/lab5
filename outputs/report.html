@@ -57,14 +57,17 @@
     <p class="warn" id="error" hidden></p>
   </section>
   <section>
+    <h2>Shockley — Transfer Characteristic ID–VGS</h2>
+    <p class="hint">กราฟนี้จะเปลี่ยนทันทีเมื่อปรับค่าด้านบน</p>
+    <figure><canvas id="c-transfer"></canvas><figcaption id="scale-transfer">Shockley + จุด Q</figcaption></figure>
+  </section>
+  <section>
     <h2>กราฟ ID–VDS (อัปเดตอัตโนมัติ)</h2>
     <div class="grid3">
       <figure><canvas id="c-out-vgs0"></canvas><figcaption id="scale-out-vgs0">VGS = 0 V</figcaption></figure>
       <figure><canvas id="c-out-vgsneg"></canvas><figcaption id="scale-out-vgsneg">VGS &lt; 0 V</figcaption></figure>
       <figure><canvas id="c-out-cutoff"></canvas><figcaption id="scale-out-cutoff">VGS = VP</figcaption></figure>
     </div>
-    <h2>Transfer Characteristic ID–VGS</h2>
-    <figure><canvas id="c-transfer"></canvas><figcaption id="scale-transfer">Shockley + จุด Q</figcaption></figure>
     <h2>สถานะ channel / depletion</h2>
     <div class="grid3">
       <figure><canvas id="c-state-vgs0"></canvas><figcaption id="scale-state-vgs0">VGS = 0 V</figcaption></figure>
