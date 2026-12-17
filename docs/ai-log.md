@@ -78,3 +78,14 @@ Explain units and show the exact run command. Do not add a web app.
 - `Before AI` ใน `docs/ideas.md` มาจากคำอธิบายของฉันเองในบทสนทนาก่อน AI เสนอแบบจำลอง
 - ตัวเลขใน Acceptance Criteria เป็นค่าที่ **ฉันจะต้องคำนวณมือตรวจซ้ำ** ใน `docs/validation.md`
 - ไม่มีการคัดลอกโค้ดจาก repository BJT เดิม
+
+---
+
+## 8. สรุปภาพรวมการออกแบบและการตรวจสอบ (เชื่อมโยงทุกไฟล์ใน `docs/`)
+
+| เอกสาร | สิ่งที่กำหนด / ผลที่สรุปได้ | สถานะ |
+|---|---|---|
+| [`docs/ideas.md`](ideas.md) | แยก `Before AI` (JFET 3 สถานะ, กราฟข้างกัน, warning, หน่วย, ยกเลิก diode) กับ `AI Review` 5 ข้อ | ครบถ้วน |
+| [`docs/design.md`](design.md) | อนุมัติแล้ว (`APPROVED 15 ธ.ค. 2026`): หน่วย `mA, kΩ, V`, `FR-01`–`FR-09`, `NFR-01`–`NFR-05`, `AC-01`–`AC-07`, Mermaid Data Flow, แยก 4 โมดูล (`jfet_model`, `self_bias`, `plots`, `main`), ใช้ Bisection บน `[0, min(IDSS, |VP|/RS)]`, เพิ่ม probe mode และ static `outputs/report.html` | ครบถ้วน |
+| [`docs/validation.md`](validation.md) | รัน `py -m unittest discover -s tests -t .` ผ่าน **37 tests** และตรวจเทียบคำนวณมือ **9 กรณี (`J1`–`J9`)** ผ่านทั้งหมด (`PASS`) ทั้ง saturation, cutoff, ohmic, self-bias ปกติ/ohmic warning และ input error (`exit code 2`) | ครบถ้วน |
+| [`docs/checklist.md`](checklist.md) | ทำตามลำดับ Step 0–7 ครบแล้ว เหลือ Step 8 (commit รอบสุดท้าย + push + ส่ง GitHub URL และ Commit SHA ใน Moodle) | รอส่ง Step 8 |

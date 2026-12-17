@@ -121,4 +121,4 @@ lab5/
 py -m unittest discover -s tests -t . -v
 ```
 
-ผลที่คาดหวัง: `OK` (26 tests)
+ผลที่คาดหวัง: `OK` (37 tests)
