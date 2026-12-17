@@ -131,12 +131,12 @@ py -c "import matplotlib; print(matplotlib.__version__)"
 ### Step 8 — README + Commit + Push + ส่ง Moodle (170–180 นาที)
 - [x] `README.md`: วิธีติดตั้ง, คำสั่งรัน, ตัวอย่าง Input และ Output จริง
 - [x] ตรวจโครงสร้างไฟล์ครบ (README, `src/`, `docs/ideas.md`, `docs/design.md`, `docs/validation.md`, `outputs/`)
-- [ ] `git status` → `git add .` → `git commit -m "lab5: jfet design and verification"`
-- [ ] `git rev-parse HEAD` เก็บ SHA
-- [ ] `git remote -v` ตรวจ origin (มีแล้ว: `Nitipoom2549/lab5`)
-- [ ] `git push -u origin main`
-- [ ] เปิด URL GitHub ดูว่าไฟล์ครบจริง
-- [ ] ส่ง **GitHub URL + Commit SHA** ใน Moodle
+- [x] `git status` → `git add .` → `git commit -m "lab5: jfet design and verification"`
+- [x] `git rev-parse HEAD` เก็บ SHA
+- [x] `git remote -v` ตรวจ origin (มีแล้ว: `Nitipoom2549/lab5`)
+- [x] `git push -u origin main`
+- [x] เปิด URL GitHub ดูว่าไฟล์ครบจริง
+- [ ] ส่ง **GitHub URL + Commit SHA** ใน Moodle (ผู้ส่งทำขั้นสุดท้ายนี้เอง)
 - **ตรวจผ่าน:** repo เปิดได้ มีเอกสาร/โค้ด/กราฟครบ และส่ง SHA แล้ว
 
 ---
@@ -191,6 +191,6 @@ py -c "import matplotlib; print(matplotlib.__version__)"
 | 5 Transfer Model | ✅ | `src/jfet_model.py` + `outputs/transfer_curve.png` |
 | 6 Self-Bias | ✅ | `src/self_bias.py` + warning J5 |
 | 7 Verification | ✅ | `docs/validation.md` 9 cases PASS + `outputs/report.html` |
-| 8 Commit/Push/Moodle | ⬜ | รอ commit รอบสุดท้าย + push + ส่ง URL/SHA |
+| 8 Commit/Push/Moodle | ✅ / ⬜ | commit + push ขึ้น `origin/main` สำเร็จ (SHA ดูด้วย `git rev-parse HEAD`) · รอส่ง URL/SHA ใน Moodle |
 
 ผลทดสอบ: `py -m unittest discover -s tests -t .` → 37 tests OK (test เขียนไฟล์ลง tempdir ไม่ทับ `outputs/`)
