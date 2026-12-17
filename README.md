@@ -1,11 +1,10 @@
 # JFET Analyzer — Lab 05 (N-channel JFET)
 
 โปรแกรม Python สำหรับวิเคราะห์ **N-channel JFET** ตามแบบจำลอง Shockley และ Self-Bias:
-- กราฟ **ID–VDS** 3 โหมด (`VGS = 0`, `VGS < 0`, `VGS = VP`) วางข้างกันแบบ 1×3
-- กราฟ **ID–VGS** (Transfer Characteristic) พร้อมจุด Q
-- ภาพสถานะ channel/depletion 3 ระดับ
+- **กราฟ Shockley ID–VGS** อยู่ใต้ช่องปรับค่าเลย — มีเส้นประจากจุด Q พร้อมข้อความ `VGSQ` / `IDQ` และแสดงสเกลแกน
+- กราฟ **ID–VDS** 3 โหมด (`VGS = 0`, `VGS < 0`, `VGS = VP`) วางข้างกันแบบ 1×3 พร้อมสเกลแกน
 - ค่า **Self-Bias Q-point** + การตรวจ Operating Region + WARNING
-- **หน้าเว็บ report แบบโต้ตอบ** (`outputs/report.html`) ปรับ `IDSS, VP, VDD, RD, RS, VDS,max` ได้แล้วกราฟ + Q-point อัปเดตทันทีในเบราว์เซอร์ (ไม่ต้องรัน Python ใหม่)
+- **หน้าเว็บ report แบบโต้ตอบ** (`outputs/report.html`) ปรับ `IDSS, VP, VDD, RD, RS, VDS,max` ได้แล้วกราฟ + Q-point อัปเดตทันทีในเบราว์เซอร์ (ไม่ต้องรัน Python ใหม่) — วาดด้วย canvas ทั้งหมด **ไม่มี section channel/depletion และไม่แสดงรูป PNG ในหน้าเว็บ**
 
 > เอกสารประกอบ: [`docs/design.md`](docs/design.md) · [`docs/validation.md`](docs/validation.md) · [`docs/ideas.md`](docs/ideas.md) · [`docs/ai-log.md`](docs/ai-log.md)
 
@@ -72,17 +71,13 @@ py src/main.py --idss 8 --vp=-4 --vdd 6 --rd 2 --rs 1
 
 | ไฟล์ | เนื้อหา |
 |---|---|
-| `outputs/output_curves.png` | ID–VDS 3 โหมด (1×3) + เขต Ohmic/Saturation + `VDS,sat` |
-| `outputs/transfer_curve.png` | ID–VGS + จุด Q |
-| `outputs/jfet_states.png` | channel/depletion 3 สถานะ |
-| `outputs/report.html` | รายงาน static รวมทุกกราฟและ Q-point |
+| `outputs/report.html` | **รายงานแบบโต้ตอบ** — ปรับค่า real time, กราฟ Shockley + ID–VDS, Q-point, สเกลแกน (ไม่แสดง PNG) |
+| `outputs/output_curves.png` | artifact จาก Python: ID–VDS 3 โหมด + เขต Ohmic/Saturation |
+| `outputs/transfer_curve.png` | artifact จาก Python: ID–VGS + จุด Q |
+| `outputs/jfet_states.png` | artifact เดิมจาก Python (channel/depletion) — **ไม่ได้แสดงใน report** |
 | `docs/circuit.svg` | วงจร Self-Bias (VDD, RD, JFET, RS, RG, GND) |
 
-![Output curves](outputs/output_curves.png)
-
-![Transfer curve](outputs/transfer_curve.png)
-
-![Device states](outputs/jfet_states.png)
+> **หมายเหตุเรื่อง GitHub:** หน้า `github.com` แสดง `report.html` เป็น **source code** ไม่ใช่หน้าเว็บที่เรนเดอร์แล้ว — เปิดไฟล์ `outputs/report.html` ในเครื่องเพื่อดูหน้าเว็บแบบโต้ตอบ (ไม่ต้องใช้ server)
 
 ## โครงสร้างโปรเจกต์
 
@@ -92,7 +87,7 @@ lab5/
 ├── src/
 │   ├── jfet_model.py   # validation + Shockley + piecewise ID(VGS,VDS)
 │   ├── self_bias.py     # bisection + physical root + region check
-│   ├── plots.py         # กราฟ + device states + HTML report
+│   ├── plots.py         # กราฟ canvas + HTML report แบบโต้ตอบ
 │   └── main.py          # CLI, probe mode, report
 ├── tests/               # unittest (TDD)
 ├── docs/
