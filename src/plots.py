@@ -315,12 +315,6 @@ _INTERACTIVE_TEMPLATE = """<!doctype html>
       <figure><canvas id="c-out-vgsneg"></canvas><figcaption id="scale-out-vgsneg">VGS &lt; 0 V</figcaption></figure>
       <figure><canvas id="c-out-cutoff"></canvas><figcaption id="scale-out-cutoff">VGS = VP</figcaption></figure>
     </div>
-    <h2>สถานะ channel / depletion</h2>
-    <div class="grid3">
-      <figure><canvas id="c-state-vgs0"></canvas><figcaption id="scale-state-vgs0">VGS = 0 V</figcaption></figure>
-      <figure><canvas id="c-state-vgsneg"></canvas><figcaption id="scale-state-vgsneg">VGS &lt; 0 V</figcaption></figure>
-      <figure><canvas id="c-state-cutoff"></canvas><figcaption id="scale-state-cutoff">VGS = VP</figcaption></figure>
-    </div>
   </section>
   <section>
     <h2>Q-point (Self-Bias)</h2>
@@ -342,7 +336,6 @@ _INTERACTIVE_TEMPLATE = """<!doctype html>
       @@MODE_ROWS@@
     </table>
   </section>
-  <noscript>@@FIGURES@@</noscript>
 </main>
 <script>
 (function () {
@@ -552,35 +545,6 @@ _INTERACTIVE_TEMPLATE = """<!doctype html>
     ctx.font = font;
   }
 
-  function drawState(id, vgs, p, title) {
-    var c = canvas(id, 300), ctx = c.ctx;
-    var L = 16, T = 40, pw = c.w - 32, ph = c.h - 70;
-    ctx.font = bold; ctx.fillStyle = "#103658"; ctx.textAlign = "center";
-    ctx.fillText(title, c.w / 2, 20); ctx.font = font;
-    var ratio = clamp((vgs - p.vp) / Math.abs(p.vp), 0, 1);
-    $("scale-" + id.slice(2)).textContent = "VGS " + fmt(vgs) + " V · สเกล channel 0–100%";
-    ctx.fillStyle = "#e6ecf2"; ctx.strokeStyle = "#9ab6c5";
-    ctx.fillRect(L + pw * 0.34, T, pw * 0.32, ph);
-    ctx.strokeRect(L + pw * 0.34, T, pw * 0.32, ph);
-    if (ratio > 0) {
-      var cw = pw * 0.32 * ratio;
-      ctx.fillStyle = "#3b78c3"; ctx.strokeStyle = "#2b5c96";
-      ctx.fillRect(L + pw * 0.5 - cw / 2, T, cw, ph);
-      ctx.strokeRect(L + pw * 0.5 - cw / 2, T, cw, ph);
-    } else {
-      ctx.strokeStyle = "#9ab6c5"; ctx.setLineDash([5, 4]);
-      ctx.beginPath(); ctx.moveTo(L + pw * 0.5, T); ctx.lineTo(L + pw * 0.5, T + ph); ctx.stroke();
-      ctx.setLineDash([]);
-    }
-    ctx.fillStyle = "#486275"; ctx.textAlign = "center";
-    ctx.fillText(ratio <= 0 ? "channel = 0% · Pinch-off" : "channel = " + Math.round(ratio * 100) + "%",
-                 L + pw / 2, T + ph + 18);
-    ctx.textAlign = "left";
-    ctx.fillText("Gate", L + pw * 0.10, T + ph / 2);
-    ctx.fillText("Drain", L + pw * 0.68, T + 14);
-    ctx.fillText("Source", L + pw * 0.68, T + ph - 6);
-  }
-
   function updateText(p, q) {
     $("summary").textContent = "IDSS = " + p.idss + " mA · VP = " + p.vp +
       " V · VDD = " + p.vdd + " V · RD = " + p.rd + " kΩ · RS = " + p.rs + " kΩ";
@@ -612,7 +576,6 @@ _INTERACTIVE_TEMPLATE = """<!doctype html>
                    cutoff: "โหมด VGS = VP (" + p.vp.toFixed(2) + " V)" };
     for (i = 0; i < modes.length; i++) {
       drawOutput("c-out-" + modes[i][0], modes[i][1], p, q, titles[modes[i][0]]);
-      drawState("c-state-" + modes[i][0], modes[i][1], p, titles[modes[i][0]]);
     }
     drawTransfer(p, q);
   }
@@ -653,17 +616,11 @@ def write_html_report(
 ) -> str:
     """Write a self-contained HTML report with live parameter controls.
 
-    The six model inputs are editable in the page; JavaScript redraws all
+    The six model inputs are editable in the page; JavaScript redraws the
     figures and the Q-point with the same equations as the Python model,
-    so no server or Python re-run is needed. Static PNGs stay as a
-    ``<noscript>`` fallback.
+    so no server or Python re-run is needed. Figures are drawn on canvas
+    only; no ``<img>`` fallback is emitted.
     """
-    figures = "".join(
-        '<figure><img src="{name}" alt="{name}"><figcaption>{name}</figcaption></figure>'.format(
-            name=escape(os.path.basename(path))
-        )
-        for path in image_paths
-    )
     mode_rows = "".join(
         f'<tr><td>{escape(key)}</td><td id="mode-{escape(key)}">{value:g} V</td></tr>'
         for key, value in modes.items()
@@ -696,7 +653,6 @@ def write_html_report(
         "@@Q_REGION@@": escape(q["region"]),
         "@@Q_STATUS@@": status,
         "@@MODE_ROWS@@": mode_rows,
-        "@@FIGURES@@": figures,
         "@@PAYLOAD@@": payload,
     }
     html = _INTERACTIVE_TEMPLATE
