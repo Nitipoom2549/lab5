@@ -304,6 +304,22 @@ _INTERACTIVE_TEMPLATE = """<!doctype html>
     <p class="warn" id="error" hidden></p>
   </section>
   <section>
+    <h2>กราฟ ID–VDS (อัปเดตอัตโนมัติ)</h2>
+    <div class="grid3">
+      <figure><canvas id="c-out-vgs0"></canvas><figcaption id="scale-out-vgs0">VGS = 0 V</figcaption></figure>
+      <figure><canvas id="c-out-vgsneg"></canvas><figcaption id="scale-out-vgsneg">VGS &lt; 0 V</figcaption></figure>
+      <figure><canvas id="c-out-cutoff"></canvas><figcaption id="scale-out-cutoff">VGS = VP</figcaption></figure>
+    </div>
+    <h2>Transfer Characteristic ID–VGS</h2>
+    <figure><canvas id="c-transfer"></canvas><figcaption id="scale-transfer">Shockley + จุด Q</figcaption></figure>
+    <h2>สถานะ channel / depletion</h2>
+    <div class="grid3">
+      <figure><canvas id="c-state-vgs0"></canvas><figcaption id="scale-state-vgs0">VGS = 0 V</figcaption></figure>
+      <figure><canvas id="c-state-vgsneg"></canvas><figcaption id="scale-state-vgsneg">VGS &lt; 0 V</figcaption></figure>
+      <figure><canvas id="c-state-cutoff"></canvas><figcaption id="scale-state-cutoff">VGS = VP</figcaption></figure>
+    </div>
+  </section>
+  <section>
     <h2>Q-point (Self-Bias)</h2>
     <p class="warn" id="q-warn"@@WARN_HIDDEN@@>@@WARN_TEXT@@</p>
     <table>
@@ -323,22 +339,6 @@ _INTERACTIVE_TEMPLATE = """<!doctype html>
       @@MODE_ROWS@@
     </table>
   </section>
-  <section>
-    <h2>กราฟ ID–VDS (อัปเดตอัตโนมัติ)</h2>
-    <div class="grid3">
-      <figure><canvas id="c-out-vgs0"></canvas><figcaption>VGS = 0 V</figcaption></figure>
-      <figure><canvas id="c-out-vgsneg"></canvas><figcaption>VGS &lt; 0 V</figcaption></figure>
-      <figure><canvas id="c-out-cutoff"></canvas><figcaption>VGS = VP</figcaption></figure>
-    </div>
-    <h2>Transfer Characteristic ID–VGS</h2>
-    <figure><canvas id="c-transfer"></canvas><figcaption>Shockley + จุด Q</figcaption></figure>
-    <h2>สถานะ channel / depletion</h2>
-    <div class="grid3">
-      <figure><canvas id="c-state-vgs0"></canvas><figcaption>VGS = 0 V</figcaption></figure>
-      <figure><canvas id="c-state-vgsneg"></canvas><figcaption>VGS &lt; 0 V</figcaption></figure>
-      <figure><canvas id="c-state-cutoff"></canvas><figcaption>VGS = VP</figcaption></figure>
-    </div>
-  </section>
   <noscript>@@FIGURES@@</noscript>
 </main>
 <script>
@@ -351,6 +351,7 @@ _INTERACTIVE_TEMPLATE = """<!doctype html>
   var bold = 'bold 13px Tahoma, "Leelawadee UI", sans-serif';
 
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function fmt(v) { return String(Number(v.toFixed(2))); }
 
   function transfer(idss, vp, vgs) {
     if (vgs <= vp) { return 0; }
@@ -428,7 +429,12 @@ _INTERACTIVE_TEMPLATE = """<!doctype html>
       ctx.beginPath(); ctx.moveTo(X(xmax * i / 5), T); ctx.lineTo(X(xmax * i / 5), T + ph); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(L, Y(ymax * i / 5)); ctx.lineTo(L + pw, Y(ymax * i / 5)); ctx.stroke();
     }
-    ctx.fillStyle = "#486275"; ctx.textAlign = "center"; ctx.font = font;
+    ctx.fillStyle = "#486275"; ctx.font = font;
+    for (i = 0; i <= 5; i++) {
+      ctx.textAlign = "center"; ctx.fillText(fmt(xmax * i / 5), X(xmax * i / 5), T + ph + 16);
+      ctx.textAlign = "right"; ctx.fillText(fmt(ymax * i / 5), L - 6, Y(ymax * i / 5) + 4);
+    }
+    ctx.textAlign = "center";
     ctx.fillText(xlabel, L + pw / 2, h - 12);
     ctx.save(); ctx.translate(14, T + ph / 2); ctx.rotate(-Math.PI / 2);
     ctx.fillText(ylabel, 0, 0); ctx.restore();
@@ -451,6 +457,8 @@ _INTERACTIVE_TEMPLATE = """<!doctype html>
     var c = canvas(id, 360), ctx = c.ctx;
     var ymax = Math.max(p.idss * 1.15, 0.5);
     var f = frame(ctx, c.w, c.h, p.vdsMax, ymax, "VDS (V)", "ID (mA)", title);
+    $("scale-" + id.slice(2)).textContent = "VGS " + fmt(vgs) + " V · สเกล VDS 0–" +
+      fmt(p.vdsMax) + " V · ID 0–" + fmt(ymax) + " mA";
     var vov = vgs - p.vp;
     if (vov > 0) {
       var xEnd = Math.min(vov, p.vdsMax);
@@ -496,6 +504,15 @@ _INTERACTIVE_TEMPLATE = """<!doctype html>
       ctx.beginPath(); ctx.moveTo(X(xv), T); ctx.lineTo(X(xv), T + ph); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(L, Y(ymax * i / 5)); ctx.lineTo(L + pw, Y(ymax * i / 5)); ctx.stroke();
     }
+    ctx.fillStyle = "#486275"; ctx.font = font;
+    for (i = 0; i <= 5; i++) {
+      var tickX = xmin + (xmax - xmin) * i / 5;
+      ctx.textAlign = "center"; ctx.fillText(fmt(tickX), X(tickX), T + ph + 16);
+      ctx.textAlign = "right"; ctx.fillText(fmt(ymax * i / 5), L - 6, Y(ymax * i / 5) + 4);
+    }
+    ctx.textAlign = "center";
+    $("scale-transfer").textContent = "สเกล: VGS " + fmt(xmin) + "–" + fmt(xmax) +
+      " V · ID 0–" + fmt(ymax) + " mA";
     ctx.font = bold; ctx.fillStyle = "#103658"; ctx.textAlign = "center";
     ctx.fillText("Transfer Characteristic ID–VGS (Shockley)", c.w / 2, 20);
     ctx.font = font; ctx.fillStyle = "#486275";
@@ -526,6 +543,7 @@ _INTERACTIVE_TEMPLATE = """<!doctype html>
     ctx.font = bold; ctx.fillStyle = "#103658"; ctx.textAlign = "center";
     ctx.fillText(title, c.w / 2, 20); ctx.font = font;
     var ratio = clamp((vgs - p.vp) / Math.abs(p.vp), 0, 1);
+    $("scale-" + id.slice(2)).textContent = "VGS " + fmt(vgs) + " V · สเกล channel 0–100%";
     ctx.fillStyle = "#e6ecf2"; ctx.strokeStyle = "#9ab6c5";
     ctx.fillRect(L + pw * 0.34, T, pw * 0.32, ph);
     ctx.strokeRect(L + pw * 0.34, T, pw * 0.32, ph);
