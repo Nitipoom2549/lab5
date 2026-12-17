@@ -77,7 +77,9 @@ py src/main.py --idss 8 --vp=-4 --vdd 6 --rd 2 --rs 1
 | `outputs/jfet_states.png` | artifact เดิมจาก Python (channel/depletion) — **ไม่ได้แสดงใน report** |
 | `docs/circuit.svg` | วงจร Self-Bias (VDD, RD, JFET, RS, RG, GND) |
 
-> **หมายเหตุเรื่อง GitHub:** หน้า `github.com` แสดง `report.html` เป็น **source code** ไม่ใช่หน้าเว็บที่เรนเดอร์แล้ว — เปิดไฟล์ `outputs/report.html` ในเครื่องเพื่อดูหน้าเว็บแบบโต้ตอบ (ไม่ต้องใช้ server)
+> **ดูหน้าเว็บที่เรนเดอร์จริงได้ที่ GitHub Pages:** https://nitipoom2549.github.io/lab5/outputs/report.html
+>
+> **หมายเหตุเรื่อง GitHub:** หน้า `github.com` แสดง `report.html` เป็น **source code** ไม่ใช่หน้าเว็บที่เรนเดอร์แล้ว — เปิดไฟล์ `outputs/report.html` ในเครื่องหรือลิงก์ GitHub Pages ด้านบนเพื่อดูหน้าเว็บแบบโต้ตอบ (ไม่ต้องใช้ server)
 
 ## โครงสร้างโปรเจกต์
 
