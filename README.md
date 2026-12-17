@@ -5,7 +5,7 @@
 - กราฟ **ID–VGS** (Transfer Characteristic) พร้อมจุด Q
 - ภาพสถานะ channel/depletion 3 ระดับ
 - ค่า **Self-Bias Q-point** + การตรวจ Operating Region + WARNING
-- **หน้าเว็บ static report** (`outputs/report.html`) เปิดดูกราฟและผลคำนวณได้ในเบราว์เซอร์
+- **หน้าเว็บ report แบบโต้ตอบ** (`outputs/report.html`) ปรับ `IDSS, VP, VDD, RD, RS, VDS,max` ได้แล้วกราฟ + Q-point อัปเดตทันทีในเบราว์เซอร์ (ไม่ต้องรัน Python ใหม่)
 
 > เอกสารประกอบ: [`docs/design.md`](docs/design.md) · [`docs/validation.md`](docs/validation.md) · [`docs/ideas.md`](docs/ideas.md) · [`docs/ai-log.md`](docs/ai-log.md)
 

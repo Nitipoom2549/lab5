@@ -7,52 +7,352 @@
 <style>
   body { margin: 0; background: #f3f7fa; color: #17344b;
          font: 15px/1.7 "Tahoma", "Leelawadee UI", sans-serif; }
-  header { background: #103658; color: #fff; padding: 26px 24px; }
+  header { background: #103658; color: #fff; padding: 24px; }
   header h1 { margin: 0 0 6px; font-size: 24px; }
-  main { max-width: 1100px; margin: 0 auto; padding: 22px 20px 40px; }
+  header p { margin: 0; }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px 20px 40px; }
   section { background: #fff; border: 1px solid #cedde7; border-radius: 10px;
-             padding: 18px 20px; margin: 16px 0; }
+            padding: 18px 20px; margin: 16px 0; }
   h2 { color: #103658; font-size: 18px; margin: 0 0 10px; }
+  h3 { color: #486275; font-size: 14px; margin: 12px 0 6px; }
   table { border-collapse: collapse; width: 100%; }
   th, td { border-bottom: 1px solid #cedde7; padding: 7px 10px; text-align: left; }
   th { background: #eaf2f8; }
   .warn { background: #fff4ea; border-left: 4px solid #a65a2c; color: #74421e;
-           padding: 10px 14px; border-radius: 4px; }
-  figure { margin: 0 0 18px; }
-  img { max-width: 100%; border: 1px solid #cedde7; border-radius: 8px; }
+          padding: 10px 14px; border-radius: 4px; }
+  .hint { color: #486275; font-size: 13px; }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+              gap: 8px 22px; }
+  .control label { display: flex; justify-content: space-between; gap: 8px;
+                   font-weight: 600; font-size: 14px; }
+  .control input[type="range"] { width: 100%; accent-color: #07766e; }
+  .control input[type="number"] { width: 92px; padding: 3px 6px; border: 1px solid #9ab6c5;
+                                  border-radius: 5px; font: inherit; font-size: 14px; }
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+           gap: 12px; }
+  canvas { display: block; width: 100%; border: 1px solid #cedde7;
+           border-radius: 8px; background: #fff; }
+  figure { margin: 0 0 14px; }
   figcaption { color: #486275; font-size: 13px; padding-top: 4px; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <header>
   <h1>JFET Analyzer — N-channel</h1>
-  <p>IDSS = 8 mA · VP = -4 V · หน่วย mA / kΩ / V</p>
+  <p id="summary">IDSS = 8 mA · VP = -4 V · หน่วย mA / kΩ / V</p>
 </header>
 <main>
   <section>
+    <h2>ปรับพารามิเตอร์ (real-time)</h2>
+    <div class="controls">
+      <div class="control"><label for="n-idss">IDSS (mA) <input id="n-idss" type="number" min="0.1" max="100" step="0.1"></label><input id="r-idss" type="range" min="0.1" max="20" step="0.1"></div>
+      <div class="control"><label for="n-vp">VP (V) <input id="n-vp" type="number" min="-100" max="-0.1" step="0.1"></label><input id="r-vp" type="range" min="-20" max="-0.1" step="0.1"></div>
+      <div class="control"><label for="n-vdd">VDD (V) <input id="n-vdd" type="number" min="0.1" max="100" step="0.5"></label><input id="r-vdd" type="range" min="0" max="30" step="0.5"></div>
+      <div class="control"><label for="n-rd">RD (kΩ) <input id="n-rd" type="number" min="0" max="100" step="0.1"></label><input id="r-rd" type="range" min="0" max="10" step="0.1"></div>
+      <div class="control"><label for="n-rs">RS (kΩ) <input id="n-rs" type="number" min="0.1" max="100" step="0.1"></label><input id="r-rs" type="range" min="0.1" max="10" step="0.1"></div>
+      <div class="control"><label for="n-vdsMax">VDS,max (V) <input id="n-vdsMax" type="number" min="0.1" max="200" step="0.5"></label><input id="r-vdsMax" type="range" min="1" max="40" step="0.5"></div>
+    </div>
+    <p class="hint">เลื่อนแถบหรือพิมพ์ตัวเลข กราฟและ Q-point จะคำนวณใหม่ทันที · หน่วย mA / kΩ / V</p>
+    <p class="warn" id="error" hidden></p>
+  </section>
+  <section>
     <h2>Q-point (Self-Bias)</h2>
-    
+    <p class="warn" id="q-warn" hidden>PASS</p>
     <table>
       <tr><th>ปริมาณ</th><th>ค่า</th></tr>
-      <tr><td>IDQ</td><td>2.000 mA</td></tr>
-      <tr><td>VGSQ</td><td>-2.000 V</td></tr>
-      <tr><td>VDSQ</td><td>9.000 V</td></tr>
-      <tr><td>VDS,sat</td><td>2.000 V</td></tr>
-      <tr><td>Region</td><td>saturation</td></tr>
-      <tr><td>Status</td><td>PASS</td></tr>
+      <tr><td>IDQ</td><td id="q-idq">2.000 mA</td></tr>
+      <tr><td>VGSQ</td><td id="q-vgsq">-2.000 V</td></tr>
+      <tr><td>VDSQ</td><td id="q-vdsq">9.000 V</td></tr>
+      <tr><td>VDS,sat</td><td id="q-vdssat">2.000 V</td></tr>
+      <tr><td>Region</td><td id="q-region">saturation</td></tr>
+      <tr><td>Status</td><td id="q-status">PASS</td></tr>
     </table>
   </section>
   <section>
     <h2>โหมดที่แสดง</h2>
     <table>
       <tr><th>โหมด</th><th>VGS</th></tr>
-      <tr><td>vgs0</td><td>0 V</td></tr><tr><td>vgsneg</td><td>-2 V</td></tr><tr><td>cutoff</td><td>-4 V</td></tr>
+      <tr><td>vgs0</td><td id="mode-vgs0">0 V</td></tr><tr><td>vgsneg</td><td id="mode-vgsneg">-2 V</td></tr><tr><td>cutoff</td><td id="mode-cutoff">-4 V</td></tr>
     </table>
   </section>
   <section>
-    <h2>กราฟ</h2>
-    <figure><img src="output_curves.png" alt="output_curves.png"><figcaption>output_curves.png</figcaption></figure><figure><img src="transfer_curve.png" alt="transfer_curve.png"><figcaption>transfer_curve.png</figcaption></figure><figure><img src="jfet_states.png" alt="jfet_states.png"><figcaption>jfet_states.png</figcaption></figure>
+    <h2>กราฟ ID–VDS (อัปเดตอัตโนมัติ)</h2>
+    <div class="grid3">
+      <figure><canvas id="c-out-vgs0"></canvas><figcaption>VGS = 0 V</figcaption></figure>
+      <figure><canvas id="c-out-vgsneg"></canvas><figcaption>VGS &lt; 0 V</figcaption></figure>
+      <figure><canvas id="c-out-cutoff"></canvas><figcaption>VGS = VP</figcaption></figure>
+    </div>
+    <h2>Transfer Characteristic ID–VGS</h2>
+    <figure><canvas id="c-transfer"></canvas><figcaption>Shockley + จุด Q</figcaption></figure>
+    <h2>สถานะ channel / depletion</h2>
+    <div class="grid3">
+      <figure><canvas id="c-state-vgs0"></canvas><figcaption>VGS = 0 V</figcaption></figure>
+      <figure><canvas id="c-state-vgsneg"></canvas><figcaption>VGS &lt; 0 V</figcaption></figure>
+      <figure><canvas id="c-state-cutoff"></canvas><figcaption>VGS = VP</figcaption></figure>
+    </div>
   </section>
+  <noscript><figure><img src="output_curves.png" alt="output_curves.png"><figcaption>output_curves.png</figcaption></figure><figure><img src="transfer_curve.png" alt="transfer_curve.png"><figcaption>transfer_curve.png</figcaption></figure><figure><img src="jfet_states.png" alt="jfet_states.png"><figcaption>jfet_states.png</figcaption></figure></noscript>
 </main>
+<script>
+(function () {
+  "use strict";
+  var initial = {"idss": 8.0, "vp": -4.0, "vdd": 15.0, "rd": 2.0, "rs": 1.0, "vdsMax": 10.0, "q": {"idq_ma": 2.0, "vgsq_v": -2.0, "vdsq_v": 9.0, "vds_sat_v": 2.0, "region": "saturation", "status": "PASS"}, "modes": {"vgs0": 0.0, "vgsneg": -2.0, "cutoff": -4.0}};
+  var keys = ["idss", "vp", "vdd", "rd", "rs", "vdsMax"];
+  var $ = function (id) { return document.getElementById(id); };
+  var font = '12px Tahoma, "Leelawadee UI", sans-serif';
+  var bold = 'bold 13px Tahoma, "Leelawadee UI", sans-serif';
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  function transfer(idss, vp, vgs) {
+    if (vgs <= vp) { return 0; }
+    return idss * Math.pow(1 - vgs / vp, 2);
+  }
+
+  function drain(idss, vp, vgs, vds) {
+    if (vgs <= vp) { return 0; }
+    var vov = vgs - vp;
+    if (vds < vov) {
+      return (2 * idss / (vp * vp)) * (vgs - vp - vds / 2) * vds;
+    }
+    return transfer(idss, vp, vgs);
+  }
+
+  function solveQ(p) {
+    var idMax = Math.min(p.idss, Math.abs(p.vp) / p.rs);
+    function f(id) { return id - p.idss * Math.pow(1 + id * p.rs / p.vp, 2); }
+    var lo = 0, hi = idMax, flo = f(lo), fhi = f(hi);
+    if (flo === 0) { hi = lo; } else if (fhi === 0) { lo = hi; }
+    else if (flo * fhi > 0) { throw new Error("no root bracketed in the physical range"); }
+    else {
+      for (var i = 0; i < 200; i++) {
+        var mid = (lo + hi) / 2, fmid = f(mid);
+        if (fmid === 0 || hi - lo < 1e-12) { lo = mid; hi = mid; break; }
+        if (flo * fmid < 0) { hi = mid; fhi = fmid; }
+        else { lo = mid; flo = fmid; }
+      }
+    }
+    var idq = (lo + hi) / 2;
+    var vgsq = -idq * p.rs;
+    var vdsq = p.vdd - idq * (p.rd + p.rs);
+    var vdsSat = vgsq - p.vp;
+    var region = vdsq < 0 ? "invalid" : (vdsq >= vdsSat ? "saturation" : "ohmic");
+    var status = region === "saturation" ? "PASS" :
+      (region === "invalid" ? "WARNING: model not applicable (VDSQ < 0 V)" :
+        "WARNING: model not applicable (device in ohmic region)");
+    return { idq_ma: idq, vgsq_v: vgsq, vdsq_v: vdsq,
+             vds_sat_v: vdsSat, region: region, status: status };
+  }
+
+  function validate(p) {
+    if (keys.some(function (k) { return !isFinite(p[k]); })) { return "กรอกตัวเลขให้ครบทุกช่อง"; }
+    if (p.idss <= 0) { return "IDSS ต้องมากกว่า 0 mA"; }
+    if (p.vp >= 0) { return "VP ต้องน้อยกว่า 0 V สำหรับ N-channel JFET"; }
+    if (p.vdd <= 0) { return "VDD ต้องมากกว่า 0 V"; }
+    if (p.rd < 0) { return "RD ต้องไม่ติดลบ"; }
+    if (p.rs <= 0) { return "RS ต้องมากกว่า 0 kΩ"; }
+    if (p.vdsMax <= 0) { return "VDS,max ต้องมากกว่า 0 V"; }
+    return "";
+  }
+
+  function canvas(id, height) {
+    var c = $(id), w = Math.max(280, c.clientWidth || 320);
+    var dpr = window.devicePixelRatio || 1;
+    var pw = Math.round(w * dpr), ph = Math.round(height * dpr);
+    if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; }
+    var ctx = c.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, height);
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, height);
+    ctx.font = font; ctx.lineWidth = 1;
+    return { ctx: ctx, w: w, h: height };
+  }
+
+  function frame(ctx, w, h, xmax, ymax, xlabel, ylabel, title) {
+    var L = 54, R = 18, T = 44, B = 46;
+    var pw = w - L - R, ph = h - T - B;
+    var X = function (v) { return L + (v / xmax) * pw; };
+    var Y = function (v) { return T + ph - (v / ymax) * ph; };
+    ctx.strokeStyle = "#17344b";
+    ctx.strokeRect(L, T, pw, ph);
+    ctx.strokeStyle = "#dbe6ee";
+    for (var i = 1; i < 5; i++) {
+      ctx.beginPath(); ctx.moveTo(X(xmax * i / 5), T); ctx.lineTo(X(xmax * i / 5), T + ph); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(L, Y(ymax * i / 5)); ctx.lineTo(L + pw, Y(ymax * i / 5)); ctx.stroke();
+    }
+    ctx.fillStyle = "#486275"; ctx.textAlign = "center"; ctx.font = font;
+    ctx.fillText(xlabel, L + pw / 2, h - 12);
+    ctx.save(); ctx.translate(14, T + ph / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText(ylabel, 0, 0); ctx.restore();
+    ctx.font = bold; ctx.fillStyle = "#103658";
+    ctx.fillText(title, w / 2, 20);
+    ctx.font = font;
+    return { L: L, T: T, pw: pw, ph: ph, X: X, Y: Y };
+  }
+
+  function drawCurve(ctx, f, xs, ys) {
+    ctx.strokeStyle = "#07766e"; ctx.lineWidth = 2.2; ctx.beginPath();
+    for (var i = 0; i < xs.length; i++) {
+      var px = f.X(xs[i]), py = f.Y(ys[i]);
+      if (i === 0) { ctx.moveTo(px, py); } else { ctx.lineTo(px, py); }
+    }
+    ctx.stroke(); ctx.lineWidth = 1;
+  }
+
+  function drawOutput(id, vgs, p, q, title) {
+    var c = canvas(id, 360), ctx = c.ctx;
+    var ymax = Math.max(p.idss * 1.15, 0.5);
+    var f = frame(ctx, c.w, c.h, p.vdsMax, ymax, "VDS (V)", "ID (mA)", title);
+    var vov = vgs - p.vp;
+    if (vov > 0) {
+      var xEnd = Math.min(vov, p.vdsMax);
+      ctx.fillStyle = "#e3f2ec"; ctx.fillRect(f.L, f.T, f.X(xEnd) - f.L, f.ph);
+      if (vov < p.vdsMax) {
+        ctx.fillStyle = "#eef3fb";
+        ctx.fillRect(f.X(vov), f.T, f.X(p.vdsMax) - f.X(vov), f.ph);
+      }
+      ctx.strokeStyle = "#a65a2c"; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(f.X(vov), f.T); ctx.lineTo(f.X(vov), f.T + f.ph); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#815025"; ctx.textAlign = "left";
+      if (vov < p.vdsMax) { ctx.fillText("VDS,sat = " + vov.toFixed(2) + " V", f.X(vov) + 5, f.T + 16); }
+      else { ctx.fillText("VDS,sat = " + vov.toFixed(2) + " V (เกินแกน)", f.L + 6, f.T + 16); }
+    }
+    var xs = [], ys = [];
+    for (var i = 0; i <= 200; i++) {
+      var vds = p.vdsMax * i / 200;
+      xs.push(vds); ys.push(drain(p.idss, p.vp, vgs, vds));
+    }
+    drawCurve(ctx, f, xs, ys);
+    if (vgs <= p.vp) {
+      ctx.textAlign = "center"; ctx.fillStyle = "#a65a2c";
+      ctx.fillText("Cutoff — ไม่มีกระแส", f.L + f.pw / 2, f.T + f.ph / 2 - 6);
+      ctx.fillText("ใช้ขยายสัญญาณไม่ได้", f.L + f.pw / 2, f.T + f.ph / 2 + 12);
+    }
+    if (q.vdsq_v >= 0 && q.vdsq_v <= p.vdsMax) {
+      ctx.fillStyle = "#a65a2c"; ctx.beginPath();
+      ctx.arc(f.X(q.vdsq_v), f.Y(q.idq_ma), 4, 0, 2 * Math.PI); ctx.fill();
+    }
+  }
+
+  function drawTransfer(p, q) {
+    var c = canvas("c-transfer", 450), ctx = c.ctx;
+    var xmin = p.vp - 0.3, xmax = 0.3, ymax = Math.max(p.idss * 1.1, 0.5);
+    var L = 54, R = 18, T = 44, B = 46, pw = c.w - L - R, ph = c.h - T - B;
+    var X = function (v) { return L + (v - xmin) / (xmax - xmin) * pw; };
+    var Y = function (v) { return T + ph - (v / ymax) * ph; };
+    ctx.strokeStyle = "#17344b"; ctx.strokeRect(L, T, pw, ph);
+    ctx.strokeStyle = "#dbe6ee";
+    for (var i = 1; i < 5; i++) {
+      var xv = xmin + (xmax - xmin) * i / 5;
+      ctx.beginPath(); ctx.moveTo(X(xv), T); ctx.lineTo(X(xv), T + ph); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(L, Y(ymax * i / 5)); ctx.lineTo(L + pw, Y(ymax * i / 5)); ctx.stroke();
+    }
+    ctx.font = bold; ctx.fillStyle = "#103658"; ctx.textAlign = "center";
+    ctx.fillText("Transfer Characteristic ID–VGS (Shockley)", c.w / 2, 20);
+    ctx.font = font; ctx.fillStyle = "#486275";
+    ctx.fillText("VGS (V)", L + pw / 2, c.h - 12);
+    ctx.save(); ctx.translate(14, T + ph / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText("ID (mA)", 0, 0); ctx.restore();
+    var xs = [], ys = [];
+    for (var j = 0; j <= 240; j++) {
+      var vgs = p.vp + (0 - p.vp) * j / 240;
+      xs.push(vgs); ys.push(transfer(p.idss, p.vp, vgs));
+    }
+    drawCurve(ctx, { X: X, Y: Y }, xs, ys);
+    var marks = [[0, "VGS = 0"], [p.vp / 2, "VGS < 0"], [p.vp, "VGS = VP"]];
+    marks.forEach(function (m) {
+      ctx.fillStyle = "#07766e"; ctx.beginPath();
+      ctx.arc(X(m[0]), Y(transfer(p.idss, p.vp, m[0])), 4, 0, 2 * Math.PI); ctx.fill();
+      ctx.fillStyle = "#486275"; ctx.textAlign = "left"; ctx.fillText(m[1], X(m[0]) + 6, Y(0) - 8);
+    });
+    ctx.fillStyle = "#a65a2c"; ctx.font = bold;
+    ctx.fillText("Q", X(q.vgsq_v) + 7, Y(q.idq_ma) - 7);
+    ctx.beginPath(); ctx.arc(X(q.vgsq_v), Y(q.idq_ma), 5, 0, 2 * Math.PI); ctx.fill();
+    ctx.font = font;
+  }
+
+  function drawState(id, vgs, p, title) {
+    var c = canvas(id, 300), ctx = c.ctx;
+    var L = 16, T = 40, pw = c.w - 32, ph = c.h - 70;
+    ctx.font = bold; ctx.fillStyle = "#103658"; ctx.textAlign = "center";
+    ctx.fillText(title, c.w / 2, 20); ctx.font = font;
+    var ratio = clamp((vgs - p.vp) / Math.abs(p.vp), 0, 1);
+    ctx.fillStyle = "#e6ecf2"; ctx.strokeStyle = "#9ab6c5";
+    ctx.fillRect(L + pw * 0.34, T, pw * 0.32, ph);
+    ctx.strokeRect(L + pw * 0.34, T, pw * 0.32, ph);
+    if (ratio > 0) {
+      var cw = pw * 0.32 * ratio;
+      ctx.fillStyle = "#3b78c3"; ctx.strokeStyle = "#2b5c96";
+      ctx.fillRect(L + pw * 0.5 - cw / 2, T, cw, ph);
+      ctx.strokeRect(L + pw * 0.5 - cw / 2, T, cw, ph);
+    } else {
+      ctx.strokeStyle = "#9ab6c5"; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(L + pw * 0.5, T); ctx.lineTo(L + pw * 0.5, T + ph); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.fillStyle = "#486275"; ctx.textAlign = "center";
+    ctx.fillText(ratio <= 0 ? "channel = 0% · Pinch-off" : "channel = " + Math.round(ratio * 100) + "%",
+                 L + pw / 2, T + ph + 18);
+    ctx.textAlign = "left";
+    ctx.fillText("Gate", L + pw * 0.10, T + ph / 2);
+    ctx.fillText("Drain", L + pw * 0.68, T + 14);
+    ctx.fillText("Source", L + pw * 0.68, T + ph - 6);
+  }
+
+  function updateText(p, q) {
+    $("summary").textContent = "IDSS = " + p.idss + " mA · VP = " + p.vp +
+      " V · VDD = " + p.vdd + " V · RD = " + p.rd + " kΩ · RS = " + p.rs + " kΩ";
+    $("q-idq").textContent = q.idq_ma.toFixed(3) + " mA";
+    $("q-vgsq").textContent = q.vgsq_v.toFixed(3) + " V";
+    $("q-vdsq").textContent = q.vdsq_v.toFixed(3) + " V";
+    $("q-vdssat").textContent = q.vds_sat_v.toFixed(3) + " V";
+    $("q-region").textContent = q.region;
+    $("q-status").textContent = q.status;
+    $("q-warn").textContent = q.status;
+    $("q-warn").hidden = q.status === "PASS";
+    $("mode-vgs0").textContent = "0 V";
+    $("mode-vgsneg").textContent = (p.vp / 2).toFixed(2) + " V";
+    $("mode-cutoff").textContent = p.vp.toFixed(2) + " V";
+  }
+
+  function redraw() {
+    var p = {}, i;
+    for (i = 0; i < keys.length; i++) { p[keys[i]] = parseFloat($( "n-" + keys[i]).value); }
+    var err = validate(p);
+    if (err) { $("error").textContent = "ERROR: " + err; $("error").hidden = false; return; }
+    $("error").hidden = true;
+    var q;
+    try { q = solveQ(p); }
+    catch (e) { $("error").textContent = "ERROR: " + e.message; $("error").hidden = false; return; }
+    updateText(p, q);
+    var modes = [["vgs0", 0], ["vgsneg", p.vp / 2], ["cutoff", p.vp]];
+    var titles = { vgs0: "โหมด VGS = 0 V", vgsneg: "โหมด VGS = " + (p.vp / 2).toFixed(2) + " V (< 0)",
+                   cutoff: "โหมด VGS = VP (" + p.vp.toFixed(2) + " V)" };
+    for (i = 0; i < modes.length; i++) {
+      drawOutput("c-out-" + modes[i][0], modes[i][1], p, q, titles[modes[i][0]]);
+      drawState("c-state-" + modes[i][0], modes[i][1], p, titles[modes[i][0]]);
+    }
+    drawTransfer(p, q);
+  }
+
+  function bind(k) {
+    var r = $("r-" + k), n = $("n-" + k);
+    n.value = initial[k];
+    r.value = clamp(initial[k], parseFloat(r.min), parseFloat(r.max));
+    r.addEventListener("input", function () { n.value = r.value; redraw(); });
+    n.addEventListener("input", function () {
+      var v = parseFloat(n.value);
+      if (isFinite(v)) { r.value = clamp(v, parseFloat(r.min), parseFloat(r.max)); }
+      redraw();
+    });
+  }
+
+  keys.forEach(bind);
+  window.addEventListener("resize", redraw);
+  redraw();
+})();
+</script>
 </body>
 </html>
