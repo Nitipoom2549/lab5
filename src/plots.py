@@ -541,7 +541,12 @@ _INTERACTIVE_TEMPLATE = """<!doctype html>
     ctx.moveTo(L, Y(q.idq_ma)); ctx.lineTo(X(q.vgsq_v), Y(q.idq_ma));
     ctx.stroke();
     ctx.restore();
-    ctx.fillStyle = "#a65a2c"; ctx.font = bold;
+    ctx.fillStyle = "#a65a2c"; ctx.font = font;
+    ctx.textAlign = "center";
+    ctx.fillText("VGSQ " + q.vgsq_v.toFixed(2) + " V", X(q.vgsq_v), T + ph - 8);
+    ctx.textAlign = "left";
+    ctx.fillText("IDQ " + q.idq_ma.toFixed(2) + " mA", L + 6, Y(q.idq_ma) - 6);
+    ctx.font = bold;
     ctx.fillText("Q", X(q.vgsq_v) + 7, Y(q.idq_ma) - 7);
     ctx.beginPath(); ctx.arc(X(q.vgsq_v), Y(q.idq_ma), 5, 0, 2 * Math.PI); ctx.fill();
     ctx.font = font;
