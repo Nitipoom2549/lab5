@@ -74,6 +74,7 @@ def _report(q: dict) -> None:
 
 
 def _render(args, q: dict) -> None:
+    from src.fet_page import write_fet_analyzer_page
     from src.interactive import write_interactive_page
     from src.plots import (
         plot_device_states,
@@ -125,9 +126,13 @@ def _render(args, q: dict) -> None:
         vds_max,
         os.path.join(args.outdir, "interactive.html"),
     )
+    fet_analyzer = write_fet_analyzer_page(
+        os.path.join(args.outdir, "fet_analyzer.html")
+    )
     print(f"Figures: {', '.join(artifacts)}")
     print(f"Web report: {report}")
     print(f"Interactive page: {interactive}")
+    print(f"FET analyzer: {fet_analyzer}")
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -1,5 +1,7 @@
 # Validation — JFET Analyzer (Lab 05)
 
+> เอกสารนี้ตรวจ Lab 05 (N-channel JFET) · สำหรับ Lab 06 (FET Bias & Q-Point Analyzer, EE01–EE09) ดู [`lab06-validation.md`](lab06-validation.md)
+
 วันที่รัน: 15 ธ.ค. 2026 · เครื่อง: Windows, Python 3.14.2 (`py`), matplotlib 3.11.2
 คำสั่งทดสอบทั้งหมด: `py -m unittest discover -s tests -t .` → **46 tests OK**
 
