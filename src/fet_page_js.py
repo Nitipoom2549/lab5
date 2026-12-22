@@ -654,11 +654,11 @@ PAGE_JS = r"""
     s.push("<text x=\"352\" y=\"164\" font-weight=\"700\">D</text>");
     s.push("<text x=\"352\" y=\"246\" font-weight=\"700\">S</text>");
     s.push("<text x=\"316\" y=\"198\" font-weight=\"700\" font-size=\"11\">" + deviceLabel + "</text>");
-    s.push("<text x=\"205\" y=\"189\" font-weight=\"700\">G</text>");
     s.push("<text x=\"16\" y=\"24\" font-size=\"11\" fill=\"#486275\">IG ≈ 0 (DC)</text>");
     s.push("<text x=\"" + railMid + "\" y=\"452\" text-anchor=\"middle\" font-weight=\"700\">GND</text>");
 
     if (bias === "fixed") {
+      s.push("<text x=\"205\" y=\"189\" font-weight=\"700\">G</text>");
       s.push("<text x=\"140\" y=\"266\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"700\">VG</text>");
       s.push("<text x=\"166\" y=\"256\" font-weight=\"700\">VG = " + pval(params, "vg") + " V</text>");
       s.push("<text x=\"166\" y=\"272\" font-size=\"10\" fill=\"#486275\">เทียบ GND (Source grounded)</text>");
@@ -681,6 +681,7 @@ PAGE_JS = r"""
       s.push("<text x=\"164\" y=\"216\" font-size=\"11\" fill=\"#486275\">VG = " + vgText + " V</text>");
       s.push("<text x=\"205\" y=\"188\" font-size=\"11\" fill=\"#486275\">IG ≈ 0</text>");
     } else {
+      s.push("<text x=\"205\" y=\"189\" font-weight=\"700\">G</text>");
       s.push("<text x=\"142\" y=\"156\" font-weight=\"700\">RG</text>");
       s.push("<text x=\"142\" y=\"172\" font-size=\"11\">1 MΩ</text>");
       s.push("<text x=\"152\" y=\"214\" font-size=\"11\" fill=\"#486275\">IG ≈ 0</text>");
