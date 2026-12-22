@@ -70,10 +70,13 @@ class TestPlots(unittest.TestCase):
             self.assertEqual(result, out)
             with open(out, encoding="utf-8") as handle:
                 text = handle.read()
-            self.assertNotIn("<script>", text)
+            self.assertNotIn("<script>alert(1)</script>", text)
             self.assertIn("&lt;script&gt;", text)
+            self.assertIn('id="q-warn"', text)
+            self.assertIn('id="r-idss"', text)
+            self.assertNotIn("<img", text)
+            self.assertIn('id="c-transfer"', text)
             for name in ("output_curves.png", "transfer_curve.png", "jfet_states.png"):
-                self.assertIn(f'src="{name}"', text)
                 self.assertTrue(os.path.exists(os.path.join(tmp, name)))
 
 

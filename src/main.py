@@ -104,7 +104,16 @@ def _render(args, q: dict) -> None:
         ),
     ]
     report = write_html_report(
-        args.idss, args.vp, q, modes, artifacts, os.path.join(args.outdir, "report.html")
+        args.idss,
+        args.vp,
+        q,
+        modes,
+        artifacts,
+        os.path.join(args.outdir, "report.html"),
+        vdd_v=args.vdd,
+        rd_kohm=args.rd,
+        rs_kohm=args.rs,
+        vds_max_v=vds_max,
     )
     interactive = write_interactive_page(
         args.idss,

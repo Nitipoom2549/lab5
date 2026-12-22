@@ -149,4 +149,4 @@ VDS,sat = 2.000 V
 | IA-07 | PASS | ไม่มี external resource; self-check AC-01…AC-07 = 7/7 PASS |
 | IA-08 | PASS | `py -m unittest discover -s tests -t .` → 46 tests OK |
 
-หมายเหตุ: ค่าที่แสดงในหน้าเว็บคำนวณด้วย JS ชุดเดียวกับ Python (bisection + piecewise เดียวกัน) และมี self-check ในหน้าตรวจทุกครั้งที่โหลด; กรณี `VDS,max` เล็กกว่า `VDS,sat` จะแสดงข้อความ "เกินช่วงแกน" แทนการวาดเส้นตกขอบ
+หมายเหตุ: ค่าที่แสดงในหน้าเว็บคำนวณด้วย JS ชุดเดียวกับ Python (bisection + piecewise เดียวกัน) และมี self-check ในหน้าตรวจทุกครั้งที่โหลด; กรณี `VDS,max` น้อยกว่า `VDS,sat` จะแสดงข้อความ "เกินช่วงแกน" แทนการวาดเส้นตกขอบ
