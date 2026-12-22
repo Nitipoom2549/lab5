@@ -1,5 +1,7 @@
 # Design — JFET Analyzer (Lab 05)
 
+> เอกสารนี้ออกแบบ Lab 05 (N-channel JFET) · สำหรับ Lab 06 (FET Bias & Q-Point Analyzer) ดู [`lab06-design.md`](lab06-design.md) และ [`lab06-validation.md`](lab06-validation.md)
+
 | รายการ | ค่า |
 |---|---|
 | โปรเจกต์ | JFET Analyzer (N-channel) |

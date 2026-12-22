@@ -1,5 +1,7 @@
 # Lab 05 — JFET Project: Checklist การทำงาน
 
+> เอกสารนี้เป็น checklist ของ Lab 05 · สำหรับ Lab 06 (FET Bias & Q-Point Analyzer) ดู [`lab06-design.md`](lab06-design.md), [`lab06-validation.md`](lab06-validation.md) และ [`ai-log.md`](ai-log.md) §9
+
 > อ้างอิงใบงาน: `Lab05_JFET_Project_Design_2-2569.html` (ENG29 2121, ภาค 2/2569)
 > งานเดี่ยว · 1 คน = 1 โครงงาน = 1 GitHub Repository · 180 นาที · คะแนน 10
 > Scope: N-channel JFET, Shockley transfer characteristic, DC self-bias, Python CLI/Notebook

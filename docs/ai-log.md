@@ -90,3 +90,44 @@ Explain units and show the exact run command. Do not add a web app.
 | [`docs/design.md`](design.md) | อนุมัติแล้ว (`APPROVED 15 ธ.ค. 2026`): หน่วย `mA, kΩ, V`, `FR-01`–`FR-09`, `NFR-01`–`NFR-05`, `AC-01`–`AC-07`, Mermaid Data Flow, แยก 4 โมดูล (`jfet_model`, `self_bias`, `plots`, `main`), ใช้ Bisection บน `[0, min(IDSS, |VP|/RS)]`, เพิ่ม probe mode และ static `outputs/report.html` | ครบถ้วน |
 | [`docs/validation.md`](validation.md) | รัน `py -m unittest discover -s tests -t .` ผ่าน **37 tests** และตรวจเทียบคำนวณมือ **9 กรณี (`J1`–`J9`)** ผ่านทั้งหมด (`PASS`) ทั้ง saturation, cutoff, ohmic, self-bias ปกติ/ohmic warning และ input error (`exit code 2`) | ครบถ้วน |
 | [`docs/checklist.md`](checklist.md) | Step 0–8 ครบ: commit `lab5: jfet design and verification` + push ขึ้น `origin/main` แล้ว เหลือส่ง GitHub URL และ Commit SHA ใน Moodle | รอส่ง URL/SHA ใน Moodle |
+
+---
+
+## 9. Lab 06 — FET Bias & Q-Point Analyzer (ต่อยอดจาก Lab 05)
+
+### 9.1 ลำดับเหตุการณ์และคำสั่งที่ใช้จริง
+
+| # | สิ่งที่ผู้ใช้ต้องการ/คิดเอง | คำสั่ง/โจทย์ที่ส่งให้ AI (สรุป) | AI ทำอะไร | ผล/การตัดสินใจ |
+|---|---|---|---|---|
+| 11 | ต้องการต่อยอด repo `lab5` เป็น Analyzer ครบ 3 ตระกูล FET ตามใบงาน Lab 06 (EE01–EE09, กราฟ, warning, validation, README, AI log) | แนบใบงาน `Lab06_FET_AI_Development_2-2569.html` + repo `https://github.com/Nitipoom2549/lab5` และระบุ requirement ครบ (UI static HTML+vanilla JS เปิด `file://` ได้, self-check, หลักฐาน 5 ด้าน ฯลฯ) | เปิด repo, อ่านใบงาน, แปลงเป็น `.superpowers/lab06.txt`, ตรวจโครงสร้าง/แบบทดสอบ Lab 05 เดิม, วางแผนแยกหน้าใหม่ไม่กระทบ Lab 05 | รับแผน: สร้าง `src/fet_bias.py`, `src/fet_page.py`, `outputs/fet_analyzer.html`; คง Lab 05 เดิมไว้ทั้งหมด |
+| 12 | ต้องการความถูกต้องทางวิศวกรรมก่อนทำ UI | (ตามแผนงาน) "เขียน tests ก่อน implementation" | สร้าง `tests/test_fet_bias.py` (22 tests) และ `tests/test_fet_page.py` (6 tests) ก่อน แล้วรันให้ FAIL (`ModuleNotFoundError`) | ยืนยัน TDD: tests แดงก่อน, ค่อยสร้างโค้ดให้เขียว |
+| 13 | ต้องการให้สมการ/การเลือกราก/สถานะตรงใบงาน | (ตาม tests) "สร้าง model `src/fet_bias.py`" | ทำ Shockley (`IDSS, VP`) สำหรับ JFET/d-MOSFET, Square-law (`K, VT`) สำหรับ e-MOSFET, 4 bias relations, bisection ในช่วง physical root, node voltages, region/status, sensitivity, limits | ผ่าน 22 tests; แก้ค่า test d-MOSFET ให้ใช้ `RD=0.5` ตามใบงาน; แก้ error print เป็น ASCII กัน console cp874 พัง |
+| 14 | ต้องการ web UI ที่เปิดจาก `file://` ได้จริงและไม่หลอกผล | (ตาม requirement) "สร้างหน้าเว็บ + self-check จาก Python" | สร้าง `src/fet_page_js.py` (solver JS คู่ขนาน, UI, SVG circuit, canvas 2 กราฟ, self-check), `src/fet_page.py` (HTML/CSS template + ฝัง `PRESETS`/`SELF_CHECK` จาก Python), เชื่อม `src/main.py` | ผ่าน 6 tests; `outputs/fet_analyzer.html` ถูก generate และตรวจว่าไม่มี external resource |
+| 15 | ต้องการเห็นการทำงานจริงในเบราว์เซอร์ | "ตรวจในเบราว์เซอร์ทุก EE01–EE09, warning/cutoff/invalid, sensitivity, console error" | เปิด `outputs/fet_analyzer.html` ด้วย Chromium ผ่าน browser tool; วน preset EE01–EE09, เปลี่ยนชนิด/ไบอัส, slider/number, reset, ป้อน invalid; ตรวจ self-check และ console | พบว่าได้ `9/9 + 3/3 + 3/3 PASS`, Q ตรงทุกกรณี, `console error = 0`; ปรับ `VDS,sat` ใน Cutoff เป็น 0 V และล้าง stale labels ตอน invalid แล้วตรวจซ้ำ |
+| 16 | ต้องการหลักฐานครบ 5 ด้านตามใบงาน | "บันทึก validation, README, AI log, ภาพหลักฐาน" | เขียน `docs/lab06-design.md`, `docs/lab06-validation.md` (Coverage, Equation Consistency 4 ตัวอย่าง, Graphical Q-point, Sensitivity, Model Limits), อัปเดต `README.md`, `docs/ai-log.md`, เก็บภาพ `docs/evidence/*.png` | เอกสารและหลักฐานตรงกับผลรันจริง; `py -m unittest discover -s tests -t .` → **74 tests OK** |
+
+### 9.2 การตัดสินใจออกแบบสำคัญของ Lab 06
+
+| การตัดสินใจ | ทางเลือกอื่น | เหตุผลที่เลือก |
+|---|---|---|
+| ใช้ bisection บน bracket ทางฟิสิกส์แทนการแก้ quadratic ด้วยสูตร | แก้ quadratic โดยตรง | กันการเลือกรากผิด (เช่น EE03/EE06/EE08/EE09 มีรากที่หลุดช่วง `VGS` หรือไม่ conducting) และใช้โค้ดเดียวกันได้ทุก topology |
+| JFET จำกัด `VGS ≤ 0`, d-MOSFET อนุญาต `VGS > 0`, e-MOSFET ใช้ `VGS > VT` | ใช้ Shockley กับทุกตัว | ตรงใบงาน EE04/EE07 และไม่ประกาศ PASS ผิดเมื่อ JFET ถูกไบอัส VGS บวก |
+| แยกกราฟ Transfer×Bias (แกน VGS–ID) และ Drain Load Line (แกน VDS–ID) | วาด Shockley กับ Drain Load Line บนแกนเดียวกัน | เป็นคนละตัวแปร/คนละแกน ตาม ER-04 และตัวอย่างในใบงาน |
+| ฝัง Expected จาก Python ไว้ในหน้าเว็บ แล้วให้ JS คำนวณ Actual ใหม่ | ใช้ค่า static ในตาราง | เป็น self-check ข้าม implementation จริง และทดสอบ artifact consistency ได้ |
+| คง Lab 05 เดิมไว้และเพิ่ม `fet_analyzer.html` แยก | แก้ `interactive.html` เดิมเป็น Lab 06 | ไม่ทำให้งาน Lab 05 และ tests เดิมพัง; ผู้ใช้เปิดดูได้ทั้งสอง lab |
+| Cutoff แสดง `VDS,sat = 0 V` และอธิบายว่าไม่มี channel | แสดงค่าติดลบจาก `VGSQ − VT` | ค่าติดลบทำให้สับสนและไม่มีความหมายทางวิศวกรรมใน Cutoff |
+| Invalid ล้างผล Q-point เดิมเป็น `—` และปิดกราฟ | คงค่าเดิมไว้ | ตรง ER-02: ห้ามแสดงค่าเดิมหรือประกาศ PASS ผิด |
+
+### 9.3 ผลการตรวจ Lab 06
+
+- `py -m unittest discover -s tests -t . -v` → **74 tests OK** (Lab 05 เดิม 46 + Lab 06 28)
+- `py src/main.py` → สร้าง output เดิมครบ + `outputs/fet_analyzer.html` (output เดิมของ Lab 05 ไม่เปลี่ยน)
+- เบราว์เซอร์ (`file://`): self-check `Coverage EE01–EE09: 9/9 PASS · Model limits: 3/3 PASS · Sensitivity: 3/3 PASS`; `console error = 0`
+- หลักฐานภาพ: `docs/evidence/lab06-ee03-overview.png`, `lab06-ee06-graphs.png`, `lab06-ee09-graphs.png`
+- รายละเอียดสมการ/ตารางตรวจทั้งหมดอยู่ใน [`docs/lab06-validation.md`](lab06-validation.md) และ [`docs/lab06-design.md`](lab06-design.md)
+
+### 9.4 หมายเหตุความซื่อสัตย์
+
+- ค่าตัวเลขทั้งหมดในเอกสาร Lab 06 มาจากการรัน `src/fet_bias.py`/`src/fet_page.py` และการทดสอบในเบราว์เซอร์จริง ไม่ได้คัดลอกจากตัวอย่างในใบงานโดยไม่ตรวจ
+- ค่าที่ใบงานไม่ได้กำหนด (EE01, EE05) ถูกเลือกและอธิบายเหตุผลไว้ใน README และ `docs/lab06-design.md` §7
+- ข้อจำกัด (DC อุดมคติ, ไม่คำนวณ Q ใหม่แบบ piecewise ใน Ohmic, Feedback Source grounded) ถูกระบุไว้ใน README และ validation แทนการซ่อน
