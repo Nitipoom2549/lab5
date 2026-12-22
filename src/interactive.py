@@ -1,11 +1,126 @@
 """Write a standalone interactive JFET lab page (HTML + vanilla JS, no server)."""
 
+import json
 import os
 from string import Template
+
+from src.jfet_model import drain_current
+from src.self_bias import solve_q_point
 
 
 def _fmt(value: float) -> str:
     return f"{value:g}"
+
+
+def _js_number(value: float):
+    value = float(value)
+    return int(value) if value.is_integer() else value
+
+
+def _slider_specs(
+    idss_ma: float,
+    vp_v: float,
+    vdd_v: float,
+    rd_kohm: float,
+    rs_kohm: float,
+    vgs_neg_v: float,
+    vds_max_v: float,
+) -> tuple[dict, dict]:
+    """Return slider defaults and bounds that always include the CLI default."""
+    defaults = {
+        "idss": idss_ma,
+        "vp": vp_v,
+        "vdd": vdd_v,
+        "rd": rd_kohm,
+        "rs": rs_kohm,
+        "vgsneg": vgs_neg_v,
+        "vdsmax": vds_max_v,
+    }
+    nominal = {
+        "idss": (1.0, 20.0, 0.5),
+        "vp": (-10.0, -0.5, 0.5),
+        "vdd": (1.0, 30.0, 1.0),
+        "rd": (0.0, 10.0, 0.5),
+        "rs": (0.1, 5.0, 0.1),
+        "vgsneg": (-10.0, 0.0, 0.1),
+        "vdsmax": (2.0, 40.0, 1.0),
+    }
+    ranges = {}
+    for key, (lo, hi, step) in nominal.items():
+        value = float(defaults[key])
+        if key == "vgsneg":
+            lo = min(lo, float(vp_v), value)
+            hi = max(hi, value)
+        else:
+            lo = min(lo, value)
+            hi = max(hi, value)
+        steps = (value - lo) / step
+        aligned = abs(steps - round(steps)) < 1e-9
+        ranges[key] = {
+            "min": _js_number(lo),
+            "max": _js_number(hi),
+            "step": _js_number(step) if aligned else "any",
+        }
+    js_defaults = {key: _js_number(value) for key, value in defaults.items()}
+    return js_defaults, ranges
+
+
+def self_check_cases() -> list[dict]:
+    """Build AC-01..AC-07 expectations from the Python model for the page self-check."""
+    cases = []
+    for case_id, args in (
+        ("AC-01", (8.0, -4.0, 0.0, 10.0)),
+        ("AC-02", (8.0, -4.0, -4.0, 10.0)),
+        ("AC-03", (8.0, -4.0, -2.0, 5.0)),
+        ("AC-04", (8.0, -4.0, -2.0, 1.0)),
+    ):
+        id_ma, region = drain_current(*args)
+        cases.append(
+            {
+                "id": case_id,
+                "kind": "drain",
+                "args": list(args),
+                "expected_id": id_ma,
+                "expected_region": region,
+            }
+        )
+    q5 = solve_q_point(15.0, 2.0, 1.0, 8.0, -4.0)
+    cases.append(
+        {
+            "id": "AC-05",
+            "kind": "qpoint",
+            "args": [15.0, 2.0, 1.0, 8.0, -4.0],
+            "expected": {
+                "idq": q5["idq_ma"],
+                "vgsq": q5["vgsq_v"],
+                "vdsq": q5["vdsq_v"],
+                "region": q5["region"],
+            },
+        }
+    )
+    q6 = solve_q_point(6.0, 2.0, 1.0, 8.0, -4.0)
+    cases.append(
+        {
+            "id": "AC-06",
+            "kind": "qpoint",
+            "args": [6.0, 2.0, 1.0, 8.0, -4.0],
+            "expected": {"region": q6["region"], "status": q6["status"]},
+        }
+    )
+    try:
+        solve_q_point(15.0, 2.0, 1.0, 8.0, 4.0)
+        raised = False
+    except ValueError:
+        raised = True
+    cases.append(
+        {
+            "id": "AC-07",
+            "kind": "error",
+            "args": [15.0, 2.0, 1.0, 8.0, 4.0],
+            "expected_error": raised,
+        }
+    )
+    return cases
 
 
 _PAGE = Template(
@@ -88,50 +203,50 @@ _PAGE = Template(
       <div class="control">
         <label for="idss">IDSS (mA)</label>
         <div class="row">
-          <input type="range" id="idss" min="1" max="20" step="0.5" value="$idss">
-          <output id="idss-out" for="idss">$idss</output>
+          <input type="range" id="idss" min="$idss_min" max="$idss_max" step="$idss_step" value="$idss">
+          <output id="idss-out" for="idss">$idss mA</output>
         </div>
       </div>
       <div class="control">
         <label for="vp">VP (V)</label>
         <div class="row">
-          <input type="range" id="vp" min="-10" max="-0.5" step="0.5" value="$vp">
-          <output id="vp-out" for="vp">$vp</output>
+          <input type="range" id="vp" min="$vp_min" max="$vp_max" step="$vp_step" value="$vp">
+          <output id="vp-out" for="vp">$vp V</output>
         </div>
       </div>
       <div class="control">
         <label for="vdd">VDD (V)</label>
         <div class="row">
-          <input type="range" id="vdd" min="1" max="30" step="1" value="$vdd">
-          <output id="vdd-out" for="vdd">$vdd</output>
+          <input type="range" id="vdd" min="$vdd_min" max="$vdd_max" step="$vdd_step" value="$vdd">
+          <output id="vdd-out" for="vdd">$vdd V</output>
         </div>
       </div>
       <div class="control">
         <label for="rd">RD (kΩ)</label>
         <div class="row">
-          <input type="range" id="rd" min="0" max="10" step="0.5" value="$rd">
-          <output id="rd-out" for="rd">$rd</output>
+          <input type="range" id="rd" min="$rd_min" max="$rd_max" step="$rd_step" value="$rd">
+          <output id="rd-out" for="rd">$rd kΩ</output>
         </div>
       </div>
       <div class="control">
         <label for="rs">RS (kΩ)</label>
         <div class="row">
-          <input type="range" id="rs" min="0.1" max="5" step="0.1" value="$rs">
-          <output id="rs-out" for="rs">$rs</output>
+          <input type="range" id="rs" min="$rs_min" max="$rs_max" step="$rs_step" value="$rs">
+          <output id="rs-out" for="rs">$rs kΩ</output>
         </div>
       </div>
       <div class="control">
         <label for="vgsneg">VGS &lt; 0 (V)</label>
         <div class="row">
-          <input type="range" id="vgsneg" min="-10" max="0" step="0.1" value="$vgsneg">
-          <output id="vgsneg-out" for="vgsneg">$vgsneg</output>
+          <input type="range" id="vgsneg" min="$vgsneg_min" max="$vgsneg_max" step="$vgsneg_step" value="$vgsneg">
+          <output id="vgsneg-out" for="vgsneg">$vgsneg V</output>
         </div>
       </div>
       <div class="control">
         <label for="vdsmax">VDS,max (V)</label>
         <div class="row">
-          <input type="range" id="vdsmax" min="2" max="40" step="1" value="$vdsmax">
-          <output id="vdsmax-out" for="vdsmax">$vdsmax</output>
+          <input type="range" id="vdsmax" min="$vdsmax_min" max="$vdsmax_max" step="$vdsmax_step" value="$vdsmax">
+          <output id="vdsmax-out" for="vdsmax">$vdsmax V</output>
         </div>
       </div>
     </div>
@@ -189,11 +304,11 @@ _PAGE = Template(
           <circle cx="150" cy="195" r="4"/>
         </g>
         <g fill="#17344b" font-family="Tahoma, sans-serif" font-size="13">
-          <text x="250" y="20" text-anchor="middle" font-weight="700" id="c-vdd">+VDD 15 V</text>
-          <text x="274" y="82" font-weight="700" id="c-rd">RD 2 kΩ</text>
-          <text x="274" y="322" font-weight="700" id="c-rs">RS 1 kΩ</text>
+          <text x="250" y="20" text-anchor="middle" font-weight="700" id="c-vdd">+VDD $vdd V</text>
+          <text x="274" y="82" font-weight="700" id="c-rd">RD $rd kΩ</text>
+          <text x="274" y="322" font-weight="700" id="c-rs">RS $rs kΩ</text>
           <text x="110" y="322" font-weight="700">RG</text>
-          <text x="80" y="338" font-size="11" fill="#486275">1 MΩ (typical)</text>
+          <text x="130" y="338" text-anchor="end" font-size="11" fill="#486275">1 MΩ (typical)</text>
           <text x="290" y="169" font-weight="700">D</text>
           <text x="290" y="229" font-weight="700">S</text>
           <text x="136" y="190" font-weight="700">G</text>
@@ -248,7 +363,9 @@ _PAGE = Template(
 (function () {
   "use strict";
 
-  var DEFAULTS = { idss: 8, vp: -4, vdd: 15, rd: 2, rs: 1, vgsneg: -2, vdsmax: 10 };
+  var DEFAULTS = $defaults;
+  var RANGES = $ranges;
+  var CASES = $cases;
 
   function validate(idss, vp) {
     if (!isFinite(idss) || idss <= 0) throw new Error("IDSS must be > 0 mA");
@@ -315,6 +432,10 @@ _PAGE = Template(
     return Number(value.toFixed(d)).toString();
   }
 
+  function fmtFixed(value, digits) {
+    return Number(value).toFixed(digits);
+  }
+
   function approx(a, b) { return Math.abs(a - b) <= 1e-3; }
 
   function runSelfCheck() {
@@ -324,30 +445,39 @@ _PAGE = Template(
     function add(id, expected, actual, ok) {
       rows.push({ id: id, expected: expected, actual: actual, ok: ok });
     }
-    var r;
-    r = drainCurrent(8, -4, 0, 10);
-    add("AC-01", "8.000 mA / saturation", fmt(r.id, 3) + " mA / " + r.region,
-        approx(r.id, 8) && r.region === "saturation");
-    r = drainCurrent(8, -4, -4, 10);
-    add("AC-02", "0.000 mA / cutoff", fmt(r.id, 3) + " mA / " + r.region,
-        approx(r.id, 0) && r.region === "cutoff");
-    r = drainCurrent(8, -4, -2, 5);
-    add("AC-03", "2.000 mA / saturation", fmt(r.id, 3) + " mA / " + r.region,
-        approx(r.id, 2) && r.region === "saturation");
-    r = drainCurrent(8, -4, -2, 1);
-    add("AC-04", "1.500 mA / ohmic", fmt(r.id, 3) + " mA / " + r.region,
-        approx(r.id, 1.5) && r.region === "ohmic");
-    var q;
-    q = solveQPoint(15, 2, 1, 8, -4);
-    add("AC-05", "2.000 / -2.000 / 9.000 / saturation",
-        fmt(q.idq, 3) + " / " + fmt(q.vgsq, 3) + " / " + fmt(q.vdsq, 3) + " / " + q.region,
-        approx(q.idq, 2) && approx(q.vgsq, -2) && approx(q.vdsq, 9) && q.region === "saturation");
-    q = solveQPoint(6, 2, 1, 8, -4);
-    add("AC-06", "ohmic + WARNING", q.region + " / " + q.status,
-        q.region === "ohmic" && q.status.indexOf("WARNING") === 0);
-    var err = "";
-    try { solveQPoint(15, 2, 1, 8, 4); } catch (e) { err = e.message; }
-    add("AC-07", "error (VP >= 0)", err ? "error: " + err : "no error", !!err);
+    CASES.forEach(function (item) {
+      if (item.kind === "drain") {
+        var r = drainCurrent(item.args[0], item.args[1], item.args[2], item.args[3]);
+        var expected = fmtFixed(item.expected_id, 3) + " mA / " + item.expected_region;
+        var actual = fmtFixed(r.id, 3) + " mA / " + r.region;
+        add(item.id, expected, actual,
+            approx(r.id, item.expected_id) && r.region === item.expected_region);
+      } else if (item.kind === "qpoint") {
+        var q = solveQPoint(item.args[0], item.args[1], item.args[2], item.args[3], item.args[4]);
+        if (item.expected.status !== undefined) {
+          var expectedQ = item.expected.region + " / " + item.expected.status;
+          var actualQ = q.region + " / " + q.status;
+          add(item.id, expectedQ, actualQ,
+              q.region === item.expected.region && q.status === item.expected.status);
+        } else {
+          var expectedPoint = fmtFixed(item.expected.idq, 3) + " / " +
+            fmtFixed(item.expected.vgsq, 3) + " / " + fmtFixed(item.expected.vdsq, 3) +
+            " / " + item.expected.region;
+          var actualPoint = fmtFixed(q.idq, 3) + " / " + fmtFixed(q.vgsq, 3) + " / " +
+            fmtFixed(q.vdsq, 3) + " / " + q.region;
+          add(item.id, expectedPoint, actualPoint,
+              approx(q.idq, item.expected.idq) && approx(q.vgsq, item.expected.vgsq) &&
+              approx(q.vdsq, item.expected.vdsq) && q.region === item.expected.region);
+        }
+      } else {
+        var err = "";
+        try { solveQPoint(item.args[0], item.args[1], item.args[2], item.args[3], item.args[4]); }
+        catch (e) { err = e.message; }
+        var expectedErr = item.expected_error ? "error (VP >= 0)" : "no error";
+        var actualErr = err ? "error: " + err : "no error";
+        add(item.id, expectedErr, actualErr, item.expected_error ? !!err : !err);
+      }
+    });
     tbody.innerHTML = rows.map(function (row) {
       return "<tr><td>" + row.id + "</td><td>" + row.expected + "</td><td>" +
         row.actual + "</td><td class='" + (row.ok ? "pass" : "fail") + "'>" +
@@ -385,10 +515,10 @@ _PAGE = Template(
     var idss = readNum("idss"), vp = readNum("vp"), vdd = readNum("vdd");
     var rd = readNum("rd"), rs = readNum("rs");
     var q = solveQPoint(vdd, rd, rs, idss, vp);
-    setText("idq", fmt(q.idq, 3) + " mA");
-    setText("vgsq", fmt(q.vgsq, 3) + " V");
-    setText("vdsq", fmt(q.vdsq, 3) + " V");
-    setText("vdssat", fmt(q.vdsSat, 3) + " V");
+    setText("idq", fmtFixed(q.idq, 3) + " mA");
+    setText("vgsq", fmtFixed(q.vgsq, 3) + " V");
+    setText("vdsq", fmtFixed(q.vdsq, 3) + " V");
+    setText("vdssat", fmtFixed(q.vdsSat, 3) + " V");
     setText("region", q.region);
     setText("status", q.status === "PASS" ? "PASS" : "WARNING");
     var warning = document.getElementById("warning");
@@ -478,7 +608,7 @@ _PAGE = Template(
       var xb = px(Math.min(vov, vdsMax), 0, vdsMax, p);
       ctx.fillStyle = "#e3f2ec";
       ctx.fillRect(p.x0, p.y0, xb - p.x0, p.y1 - p.y0);
-      if (vov < vdsMax) {
+      if (vov <= vdsMax) {
         ctx.fillStyle = "#eef3fb";
         ctx.fillRect(xb, p.y0, p.x1 - xb, p.y1 - p.y0);
         ctx.strokeStyle = "#a65a2c";
@@ -541,8 +671,11 @@ _PAGE = Template(
     ctx.stroke();
 
     var markers = [0, vgsNeg, vp];
+    var seen = [];
     for (var m = 0; m < markers.length; m++) {
       var mv = markers[m];
+      if (seen.indexOf(mv) !== -1) continue;
+      seen.push(mv);
       ctx.fillStyle = "#2f6fb0";
       ctx.beginPath();
       ctx.arc(px(mv, vp, 0, p), py(transferCurrent(idss, vp, mv), yMax, p), 4, 0, Math.PI * 2);
@@ -561,8 +694,10 @@ _PAGE = Template(
       ctx.textAlign = "center";
       ctx.fillText("★", qx, qy + 8);
       ctx.font = "10px Tahoma, sans-serif";
-      ctx.textAlign = "left";
-      ctx.fillText("Q = " + fmt(q.idq, 2) + " mA, " + fmt(q.vgsq, 2) + " V", qx + 8, qy - 10);
+      var rightSide = qx > (p.x0 + p.x1) / 2;
+      ctx.textAlign = rightSide ? "right" : "left";
+      ctx.fillText("Q = " + fmt(q.idq, 2) + " mA, " + fmt(q.vgsq, 2) + " V",
+                   qx + (rightSide ? -8 : 8), qy - 10);
     }
 
     ctx.fillStyle = "#486275";
@@ -606,9 +741,14 @@ _PAGE = Template(
     drawStates(vp, vgsNeg);
     updateCircuit();
     setText("cond0", "VGS = 0 V (saturation, ID = IDSS)");
-    if (vgsNeg <= vp) setText("cond1", "VGS = VP = " + fmt(vp) + " V (cutoff)");
-    else setText("cond1", "VP = " + fmt(vp) + " V < VGS = " + fmt(vgsNeg) + " V < 0 V");
-    setText("cond2", "VGS = VP = " + fmt(vp) + " V (cutoff)");
+    if (vgsNeg <= vp) {
+      setText("cond1", "VGS <= VP (VGS = " + fmt(vp) + " V → cutoff)");
+    } else if (vgsNeg === 0) {
+      setText("cond1", "VGS = 0 V (ขอบบนของโหมด VGS < 0; ดูโหมด VGS = 0)");
+    } else {
+      setText("cond1", "VP = " + fmt(vp) + " V < VGS = " + fmt(vgsNeg) + " V < 0 V");
+    }
+    setText("cond2", "VGS <= VP (VGS = " + fmt(vp) + " V → cutoff)");
   }
 
   function onInput() {
@@ -621,6 +761,12 @@ _PAGE = Template(
   });
 
   document.getElementById("reset").addEventListener("click", function () {
+    Object.keys(RANGES).forEach(function (key) {
+      var el = document.getElementById(key);
+      el.min = RANGES[key].min;
+      el.max = RANGES[key].max;
+      el.step = RANGES[key].step;
+    });
     Object.keys(DEFAULTS).forEach(function (key) {
       document.getElementById(key).value = DEFAULTS[key];
     });
@@ -649,14 +795,30 @@ def write_interactive_page(
     out_path: str,
 ) -> str:
     """Write the standalone interactive page with the given defaults."""
+    defaults, ranges = _slider_specs(
+        idss_ma, vp_v, vdd_v, rd_kohm, rs_kohm, vgs_neg_v, vds_max_v
+    )
+    values = {
+        "idss": _fmt(idss_ma),
+        "vp": _fmt(vp_v),
+        "vdd": _fmt(vdd_v),
+        "rd": _fmt(rd_kohm),
+        "rs": _fmt(rs_kohm),
+        "vgsneg": _fmt(vgs_neg_v),
+        "vdsmax": _fmt(vds_max_v),
+    }
+    attrs = {}
+    for key, spec in ranges.items():
+        attrs[f"{key}_min"] = _fmt(spec["min"])
+        attrs[f"{key}_max"] = _fmt(spec["max"])
+        step = spec["step"]
+        attrs[f"{key}_step"] = step if step == "any" else _fmt(step)
     document = _PAGE.substitute(
-        idss=_fmt(idss_ma),
-        vp=_fmt(vp_v),
-        vdd=_fmt(vdd_v),
-        rd=_fmt(rd_kohm),
-        rs=_fmt(rs_kohm),
-        vgsneg=_fmt(vgs_neg_v),
-        vdsmax=_fmt(vds_max_v),
+        **values,
+        **attrs,
+        defaults=json.dumps(defaults, ensure_ascii=False),
+        ranges=json.dumps(ranges, ensure_ascii=False),
+        cases=json.dumps(self_check_cases(), ensure_ascii=False),
     )
     directory = os.path.dirname(os.path.abspath(out_path))
     os.makedirs(directory, exist_ok=True)

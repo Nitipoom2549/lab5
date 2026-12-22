@@ -26,13 +26,32 @@ py -m pip install --user matplotlib
 
 ## วิธีรัน
 
-รันทั้งหมด (3 โหมด) ด้วยค่าอ้างอิง:
+รันทั้งหมด (3 โหมด) ด้วยค่าอ้างอิงของใบงาน:
 
 ```powershell
 py src/main.py --idss 8 --vp=-4 --vdd 15 --rd 2 --rs 1 --mode all
 ```
 
-ตัวอย่างผลลัพธ์:
+หรือใช้ค่าเริ่มต้นทั้งหมด (เท่ากับค่าอ้างอิงด้านบน):
+
+```powershell
+py src/main.py
+```
+
+## ตัวอย่าง Input และ Output
+
+**Input (ค่าอ้างอิงใบงาน):**
+
+| พารามิเตอร์ | ค่า | หน่วย |
+|---|---:|---|
+| `IDSS` | 8 | mA |
+| `VP` | −4 | V |
+| `VDD` | 15 | V |
+| `RD` | 2 | kΩ |
+| `RS` | 1 | kΩ |
+| `--mode` | `all` | 3 โหมด |
+
+**Output จากคำสั่งจริง:**
 
 ```
 IDQ = 2.000 mA
@@ -46,6 +65,9 @@ Web report: outputs\report.html
 Interactive page: outputs\interactive.html
 ```
 
+ค่า Q-point นี้ได้จาก Self-Bias `VGS = −ID·RS` และ Transfer `ID = IDSS(1 − VGS/VP)²`
+ซึ่งตรงกับ `IDQ = 2.000 mA`, `VGSQ = −2.000 V`, `VDSQ = 9.000 V` ใน `docs/validation.md` (J4)
+
 ## หน้าเว็บ interactive
 
 หลังรันคำสั่งข้างบน เปิด `outputs/interactive.html` ในเบราว์เซอร์ (ดับเบิลคลิกได้ ไม่ต้องมี server):
@@ -53,7 +75,7 @@ Interactive page: outputs\interactive.html
 - สไลเดอร์ `IDSS`, `VP`, `VDD`, `RD`, `RS`, `VGS < 0`, `VDS,max`
 - Q-point + WARNING อัปเดตทันที; เงื่อนไขแต่ละโหมดแสดงกำกับ (`VGS = 0`, `VP < VGS < 0`, `VGS <= VP`)
 - ภาพวงจร Self-Bias, Transfer curve, Output 3 โหมด, Channel state
-- ตาราง Self-check AC-01…AC-07 ตรวจค่าเทียบกับ Python ทุกครั้งที่โหลด
+- ตาราง Self-check AC-01…AC-07 ตรวจกับค่าคาดหมายที่คำนวณจาก Python (ฝังไว้ในหน้า) ทุกครั้งที่โหลด
 
 เลือกโหมดเดียว:
 
@@ -105,7 +127,8 @@ lab5/
 │   ├── jfet_model.py   # validation + Shockley + piecewise ID(VGS,VDS)
 │   ├── self_bias.py     # bisection + physical root + region check
 │   ├── plots.py         # กราฟ + device states + HTML report
-│   └── main.py          # CLI, probe mode, report
+│   ├── interactive.py   # หน้าเว็บ interactive (template + defaults จาก CLI)
+│   └── main.py          # CLI, probe mode, report, interactive page
 ├── tests/               # unittest (TDD)
 ├── docs/
 │   ├── ideas.md
@@ -133,4 +156,4 @@ lab5/
 py -m unittest discover -s tests -t . -v
 ```
 
-ผลที่คาดหวัง: `OK` (26 tests)
+ผลที่คาดหวัง: `OK` (46 tests)

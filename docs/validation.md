@@ -1,7 +1,7 @@
 # Validation — JFET Analyzer (Lab 05)
 
 วันที่รัน: 15 ธ.ค. 2026 · เครื่อง: Windows, Python 3.14.2 (`py`), matplotlib 3.11.2
-คำสั่งทดสอบทั้งหมด: `py -m unittest discover -s tests -t .` → **42 tests OK**
+คำสั่งทดสอบทั้งหมด: `py -m unittest discover -s tests -t .` → **46 tests OK**
 
 ## 1. ตารางผลตรวจ (Expected คำนวณมือ vs Observed จากโปรแกรม)
 
@@ -12,7 +12,7 @@
 | J3 | `VGS=−2 V, VDS=5 V` | `ID = 2.000 mA`, saturation | `ID = 2.000 mA`, saturation | **PASS** |
 | J4 | `VDD=15, RD=2, RS=1, IDSS=8, VP=−4` | `IDQ=2.000 mA, VGSQ=−2.000 V, VDSQ=9.000 V`, saturation | `IDQ=2.000, VGSQ=−2.000, VDSQ=9.000`, saturation | **PASS** |
 | J5 | เปลี่ยน `VDD=6 V` (ค่าอื่นเดิม) | `VDSQ=0.000 V < VDS,sat=2.000 V` → WARNING | `VDSQ=0.000, VDS,sat=2.000`, `WARNING: model not applicable` | **PASS** |
-| J6 | `VP=+4 V` | error, exit code 2, ไม่สร้างผลลัพธ์ | `ERROR: VP must be < 0 V ...`, exit 2 | **PASS** |
+| J6 | `VP=+4 V` หรือ `VGS=+1 V` | error, exit code 2, ไม่สร้างผลลัพธ์ | `ERROR: VP must be < 0 V ...` / `ERROR: VGS must be <= 0 V ...`, exit 2 | **PASS** |
 | J7 | `VGS=−2 V, VDS=1 V` | `ID = 1.500 mA`, ohmic | `ID = 1.500 mA`, ohmic | **PASS** |
 | J8 | `--vgs-neg 1` (VP=−4 V) | error ชัดเจน, exit 2, ไม่พิมพ์ Q-point | `ERROR: --vgs-neg must be between VP (-4 V) and 0 V, got 1 V`, exit 2 | **PASS** |
 | J9 | `--vds-max 0` | error ชัดเจน, exit 2 | `ERROR: --vds-max must be > 0 V, got 0.0`, exit 2 | **PASS** |
@@ -47,11 +47,31 @@ py src/main.py --idss 8 --vp=-4 --vdd 6 --rd 2 --rs 1
 
 py src/main.py --idss 8 --vp=4 --vgs -2 --vds 1
 # ERROR: VP must be < 0 V for an N-channel JFET, got 4.0
+
+py src/main.py --idss 8 --vp=-4 --vgs 1 --vds 5
+# ERROR: VGS must be <= 0 V (model limit), got 1.0
 ```
+
+การจับคู่กับใบงาน: **J1–J3** ตรวจ Transfer Model, **J4–J5** ตรวจ Self-Bias และ Operating Region, **J6–J9** ตรวจ Input Validation / Model Limit และ Error Message; ทุกแถวเป็น Input → Expected (คำนวณมือ) → Observed (รันจริง) → PASS/FAIL
 
 ## 2. การคำนวณอ้างอิง (แสดงการแทนค่า)
 
-### 2.1 Transfer — J3 (`VGS = −2 V`, `IDSS = 8 mA`, `VP = −4 V`)
+### 2.1 Transfer — J1/J2/J3 (`IDSS = 8 mA`, `VP = −4 V`)
+
+J1 (`VGS = 0 V`):
+
+```
+ID = IDSS (1 − 0/VP)² = 8 (1 − 0)² = 8.000 mA   (= IDSS)
+VDS = 10 V ≥ VDS,sat = 0 − (−4) = 4 V  →  saturation
+```
+
+J2 (`VGS = VP = −4 V`):
+
+```
+ID = 8 (1 − (−4)/(−4))² = 8 (1 − 1)² = 0.000 mA  →  cutoff
+```
+
+J3 (`VGS = −2 V`):
 
 ```
 ID = IDSS (1 − VGS/VP)²
@@ -112,7 +132,7 @@ VDS,sat = 2.000 V
 
 - กราฟทั้ง 3 โหมดแยก panel ไม่ทับกัน และมีหน่วย `VDS (V)` / `ID (mA)` ครบ
 - โหมด `VGS = VP` เป็นเส้นที่ `ID = 0` พร้อมข้อความ Cutoff
-- ตัวเลขจากโปรแกรมตรงกับการคำนวณมือทั้ง 7 กรณี ไม่มีการปรับค่าให้ดูผ่าน
+- ตัวเลขจากโปรแกรมตรงกับการคำนวณมือทั้ง 9 กรณี (J1–J9) ไม่มีการปรับค่าให้ดูผ่าน
 
 ## 4. Interactive page (`outputs/interactive.html`)
 
@@ -123,10 +143,10 @@ VDS,sat = 2.000 V
 | IA-01 | PASS | slider ทั้ง 7 ตัวใช้งานได้, ไม่มี console error |
 | IA-02 | PASS | ค่าปริยาย: `IDQ=2, VGSQ=-2, VDSQ=9`, saturation, PASS |
 | IA-03 | PASS | `VDD=6` → WARNING ohmic; `VGS<0 = VP` → cutoff |
-| IA-04 | PASS | แสดง `VGS = 0`, `VP < VGS < 0`, `VGS = VP (cutoff)` |
+| IA-04 | PASS | แสดง `VGS = 0`, `VP < VGS < 0`, `VGS <= VP (... cutoff)`; ตรวจในเบราว์เซอร์แล้ว |
 | IA-05 | PASS | วงจรมี `+VDD, RD, D, G, S, Q1, RG, R(1 MΩ), RS, GND, IG≈0` |
 | IA-06 | PASS | เปลี่ยนค่าแล้ว Q-point/กราฟ/วงจรอัปเดตพร้อมกัน (event `input`) |
 | IA-07 | PASS | ไม่มี external resource; self-check AC-01…AC-07 = 7/7 PASS |
-| IA-08 | PASS | `py -m unittest discover -s tests -t .` → 42 tests OK |
+| IA-08 | PASS | `py -m unittest discover -s tests -t .` → 46 tests OK |
 
 หมายเหตุ: ค่าที่แสดงในหน้าเว็บคำนวณด้วย JS ชุดเดียวกับ Python (bisection + piecewise เดียวกัน) และมี self-check ในหน้าตรวจทุกครั้งที่โหลด; กรณี `VDS,max` เล็กกว่า `VDS,sat` จะแสดงข้อความ "เกินช่วงแกน" แทนการวาดเส้นตกขอบ
