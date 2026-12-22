@@ -118,13 +118,13 @@ VDS = VD − VS = VDD − IDQ(RD + RS)
 
 ## 8. Web UI ที่ออกแบบเอง
 
-- **แถบเลือกกรณี/ชนิด/ไบอัส**: preset EE01–EE09, dropdown ชนิด FET และวิธีไบอัส; เมื่อเปลี่ยนชนิด FET ตัวเลือกไบอัสจะเหลือเฉพาะที่รองรับ (`jfet/dmosfet`: fixed, self, divider; `emosfet`: fixed, divider, feedback) และโหลด preset ที่ตรงกัน
+- **แถบเลือกกรณี/ชนิด/ไบอัส**: preset EE01–EE09, dropdown ชนิด FET และวิธีไบอัส; เมื่อเปลี่ยนชนิด FET ตัวเลือกไบอัสจะเหลือเฉพาะที่รองรับ (`jfet/dmosfet`: fixed, self, divider; `emosfet`: fixed, divider, feedback) และคงไบอัสเดิมไว้ถ้ารองรับ (เช่น EE03 Divider → e-MOSFET → EE08 Divider) แล้วโหลด preset ที่ตรงกัน
 - **พารามิเตอร์**: แสดงเฉพาะที่ใช้จริงกับชนิด/ไบอัสที่เลือก พร้อมหน่วย `V`, `kΩ`, `mA`, `mA/V²`; แต่ละตัวมี slider + number input ซิงก์กัน; ปุ่มคืนค่า preset; การแก้ค่าใด ๆ เปลี่ยน preset เป็น "กำหนดเอง" และคำนวณใหม่ทันที (ER-01)
 - **วงจร SVG**: เปลี่ยนตามชนิด FET (สัญลักษณ์ JFET/d-MOSFET/e-MOSFET ต่างกัน) และ topology (Fixed/Self/Divider/Feedback) แสดง `RD`, `RS` (ถ้ามี), `R1/R2` (ถ้ามี), `RG = 1 MΩ` พร้อม `IG ≈ 0`, `VG`, `+VDD`, `GND` และข้อความเตือนเมื่อไม่ PASS
 - **ผลลัพธ์**: ป้ายสถานะ, `IDQ, VGSQ, VDSQ, VDS,sat, Operating Region, Device/Bias`, node voltages `VG, VS, VD` และสมการ Device/Bias/Node/Region
-- **กราฟ A (canvas)**: Device Transfer (Shockley หรือ Square-law) + Bias Relation ในแกน `VGS (V) – ID (mA)` เดียวกัน; Fixed = เส้นตั้ง, Self/Divider/Feedback = เส้นเอียงตามความสัมพันธ์ของวงจร; มี Q และเส้นประไปยังแกน; แรเงาบริเวณ Cutoff/นอกแบบจำลอง
+- **กราฟ A (canvas)**: Device Transfer (Shockley หรือ Square-law) + Bias Relation ในแกน `VGS (V) – ID (mA)` เดียวกัน; Fixed = เส้นตั้ง, Self/Divider/Feedback = เส้นเอียงตามความสัมพันธ์ของวงจร; มี Q และเส้นประไปยังแกน; แรเงาบริเวณ Cutoff/นอกแบบจำลอง; ช่วงแกน x ครอบคลุม `VGSQ` เสมอ รวมถึง Shockley cutoff ที่ `VGSQ < VP` (เช่น EE01 `VG=−6 V`)
 - **กราฟ B (canvas)**: Drain DC Load Line `ID = (VDD − VDS)/(RD + RS)` ในแกน `VDS (V) – ID (mA)` พร้อม Q `(VDSQ, IDQ)`; ไม่นำ Shockley มาวาดบนแกนนี้
-- **Self-check**: ตาราง Coverage EE01–EE09, Model limits, Sensitivity ที่มี Expected ฝังจาก Python และ Actual คำนวณด้วย JS ตอนโหลด; แสดง `FAIL` หากผลไม่ตรง และหน้าจะไม่ประกาศ PASS ถ้าตารางมี FAIL
+- **Self-check**: ตาราง Coverage EE01–EE09, Model limits, Sensitivity ที่มี Expected ฝังจาก Python และ Actual คำนวณด้วย JS ตอนโหลด; แสดง `FAIL` หากผลไม่ตรง และถ้า `lastSelfCheck.allPass === false` ป้ายสถานะจะเปลี่ยนจาก `PASS` เป็น `WARNING` พร้อมข้อความ `SELF-CHECK FAIL` แทนการยืนยัน PASS (ทดสอบด้วย headless browser ที่ทำให้ expected ผิด)
 - **คำถามสรุปการเรียนรู้ 5 ข้อ** ในหน้าเว็บแบบ `<details>`
 - Responsive ด้วย CSS grid; ไม่มี external resource; ใช้ `font-family` ในเครื่องเท่านั้น
 

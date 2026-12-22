@@ -35,7 +35,7 @@ CASE_SPECS = [
         "bias": "fixed",
         "title": "JFET · Fixed Bias",
         "params": {"vdd": 15.0, "rd": 2.0, "vg": -2.0, "idss": 8.0, "vp": -4.0},
-        "note": "เลือก VG = -2 V (reverse bias) ให้คำนวณมือง่าย: ID = 8(1 - (-2)/(-4))² = 2 mA",
+        "note": "เลือก VG = -2 V (reverse bias) ให้คำนวณได้ง่าย: ID = 8(1 - (-2)/(-4))² = 2 mA",
     },
     {
         "id": "EE02",
@@ -420,8 +420,9 @@ def sensitivity_studies() -> list[dict]:
             "params": params_s1,
             "q": solve_q_point("jfet", "self", params_s1),
             "explanation": (
-                "เพิ่ม RS ทำให้เส้น Bias VGS = -ID·RS ชันขึ้น จุดตัดเลื่อนไปทาง ID ต่ำลง "
-                "และ VGS ลบมากขึ้น; VDSQ เพิ่มขึ้นเพราะแรงดันตกคร่อม RD+RS มีสัดส่วนมากขึ้น"
+                "เพิ่ม RS ทำให้เส้น Bias VGS = -ID·RS แบนลง (ความชัน -1/RS ลดขนาดลง) "
+                "จุดตัดเลื่อนไปทาง ID ต่ำลง และ VGS ลบมากขึ้น; VDSQ เพิ่มขึ้นเพราะ ID ลดลงมากพอ "
+                "จนแรงดันตกคร่อม RD+RS สุทธิลดลง (6.00 V → 4.88 V)"
             ),
         }
     )

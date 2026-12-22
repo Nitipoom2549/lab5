@@ -311,6 +311,10 @@ class TestStudies(unittest.TestCase):
                 self.assertEqual(q["vgsq_v"], base["EE07"]["vgsq_v"])
                 self.assertGreater(q["vdsq_v"], base["EE07"]["vdsq_v"])
             self.assertTrue(study["explanation"])
+        s1 = next(s for s in studies if s["id"] == "S1")["explanation"]
+        self.assertIn("แบนลง", s1)
+        self.assertNotIn("ชันขึ้น", s1)
+        self.assertIn("6.00 V → 4.88 V", s1)
 
     def test_limit_cases_cover_ohmic_cutoff_and_invalid_input(self):
         cases = {case["id"]: case for case in limit_cases()}

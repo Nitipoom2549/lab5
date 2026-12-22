@@ -74,10 +74,10 @@ py -c "from src.fet_page import write_fet_analyzer_page; write_fet_analyzer_page
 |---|---|---|
 | **Coverage EE01–EE09** | ครบ 9 กรณี 3 ตระกูล · 4 วิธีไบอัส; ในหน้าเว็บ self-check `9/9 PASS` | ตารางด้านบน + `tests/test_fet_bias.py` + `outputs/fet_analyzer.html` |
 | **Equation Consistency** | ตรวจ 4 ตัวอย่างข้ามตระกูล: JFET EE03, d-MOSFET EE06, e-MOSFET EE08, e-MOSFET Feedback EE09; แก้สมการกำลังสองและเลือกราก physical พร้อมแทนค่า `IDQ, VGSQ, VDSQ, VG, VS, VD` | [`docs/lab06-validation.md` §3](docs/lab06-validation.md) |
-| **Graphical Q-point** | EE03 Q `(−1.127 V, 4.127 mA)` อยู่ที่จุดตัด Transfer × Bias และบน Drain Load Line; EE06 Q `(0.747 V, 11.266 mA)`; EE09 Q `(4 V, 4 mA)` | [`docs/evidence/lab06-ee03-overview.png`](docs/evidence/lab06-ee03-overview.png) · [`docs/evidence/lab06-ee06-graphs.png`](docs/evidence/lab06-ee06-graphs.png) · [`docs/evidence/lab06-ee09-graphs.png`](docs/evidence/lab06-ee09-graphs.png) |
+| **Graphical Q-point** | EE03 Q `(−1.127 V, 4.127 mA)` อยู่ที่จุดตัด Transfer × Bias และบน Drain Load Line; EE06 Q `(0.747 V, 11.266 mA)`; EE09 Q `(4 V, 4 mA)`; Shockley cutoff EE01 `VG=−6 V` Q `(−6 V, 0 mA)` ยังแสดงบนกราฟ A/B | [`docs/evidence/lab06-ee03-overview.png`](docs/evidence/lab06-ee03-overview.png) · [`docs/evidence/lab06-ee06-graphs.png`](docs/evidence/lab06-ee06-graphs.png) · [`docs/evidence/lab06-ee09-graphs.png`](docs/evidence/lab06-ee09-graphs.png) · [`docs/evidence/lab06-ee01-cutoff-graphs.png`](docs/evidence/lab06-ee01-cutoff-graphs.png) |
 | **Sensitivity** | S1 EE02 `RS 1→2 kΩ`: ID `2 → 1.219 mA`, VGS `−2 → −2.438 V`, VDS `9 → 10.123 V`; S2 EE07 `VG 4→3 V`: ID `4 → 1 mA`; S3 EE07 `VT 2→3 V`: ID `4 → 1 mA`; EE04 ปรับ `VG = −2/0/+1 V` → ID `2/8/12.5 mA` | `sensitivity_studies()` + ตารางในหน้าเว็บ self-check `3/3 PASS` |
 | **Model Limits** | L1 EE02 `VDD=6` → `VDSQ=0 < VDS,sat=2` → `WARNING: ... ohmic region`; L2 EE07 `VG=1 < VT` → `CUTOFF`, `IDQ=0`; L3 EE01 `VG=+1` → `INVALID` (JFET VGS > 0) | `limit_cases()` + self-check `3/3 PASS` + การทดสอบในเบราว์เซอร์ |
-| **Automated tests** | `74 tests OK` (Lab 05 เดิม 46 + Lab 06 ใหม่ 28) รวม artifact `outputs/fet_analyzer.html` ตรงกับ generator และไม่มี external resource | `py -m unittest discover -s tests -t . -v` |
+| **Automated tests** | `75 tests OK` (Lab 05 เดิม 46 + Lab 06 ใหม่ 29) รวม artifact `outputs/fet_analyzer.html` ตรงกับ generator, ไม่มี external resource และ headless-browser test ที่รัน JavaScript จริง (self-check, Shockley cutoff graph, invalid state, self-check FAIL gate; ข้ามถ้าเครื่องไม่มี Chrome/Edge) | `py -m unittest discover -s tests -t . -v` |
 | **Browser check** | เปิด `outputs/fet_analyzer.html` จาก `file://` ใน Chromium; เปลี่ยน preset ทั้ง 9, ชนิด/ไบอัส, slider/number, invalid cases; `console error = 0` | `docs/lab06-validation.md` §7 |
 
 ### แบบจำลองและข้อจำกัด
@@ -268,4 +268,4 @@ lab5/
 py -m unittest discover -s tests -t . -v
 ```
 
-ผลที่คาดหวัง: `OK` (**74 tests** — Lab 05 เดิม 46 + Lab 06 ใหม่ 28)
+ผลที่คาดหวัง: `OK` (**75 tests** — Lab 05 เดิม 46 + Lab 06 ใหม่ 29; headless-browser test จะถูก skip ถ้าเครื่องไม่มี Chrome/Edge)

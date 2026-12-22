@@ -423,7 +423,7 @@ _PAGE = r"""<!doctype html>
     </details>
     <details>
       <summary>3. การเปลี่ยน RS ส่งผลต่อเส้น Bias และ Q อย่างไร?</summary>
-      <p>RS มากขึ้นทำให้สมการ VGS = VG − ID·RS ชันขึ้น (ใน Self-Bias: VGS = −ID·RS) จุดตัดเลื่อนไปทาง ID ต่ำลงและ VGS ลบมากขึ้น; VDSQ เพิ่มขึ้นเพราะแรงดันตกคร่อม RD + RS มากขึ้น (ดู S1)</p>
+      <p>RS มากขึ้นทำให้เส้น Bias VGS = VG − ID·RS (หรือ VGS = −ID·RS ใน Self-Bias) แบนลง เพราะความชัน −1/RS ลดขนาดลง จุดตัดเลื่อนไปทาง ID ต่ำลงและ VGS ลบมากขึ้น; VDSQ = VDD − ID(RD+RS) เพิ่มขึ้นในกรณี S1 เพราะ ID ลดลงมากพอจนแรงดันตกคร่อม RD+RS สุทธิลดลง (6.00 V → 4.88 V)</p>
     </details>
     <details>
       <summary>4. Feedback Bias และ Self-Bias ต่างกันอย่างไรในการกำหนด VGS?</summary>

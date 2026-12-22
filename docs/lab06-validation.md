@@ -8,9 +8,9 @@
 py -m unittest discover -s tests -t . -v
 ```
 
-- ผล: **74 tests OK** (Lab 05 เดิม 46 + Lab 06 ใหม่ 28: `tests/test_fet_bias.py` 22, `tests/test_fet_page.py` 6)
-- `tests/test_fet_bias.py`: coverage EE01–EE09, hand-calculated reference values, JFET/d-MOSFET/e-MOSFET behavior, physical root selection, cutoff, ohmic warning, invalid values, sensitivity, model limits
-- `tests/test_fet_page.py`: structure/UI ids, no external resources, embedded solver/graph/circuit functions, self-check data seeded from Python, `outputs/fet_analyzer.html` ตรงกับ generator, CLI เขียนหน้าเว็บ
+- ผล: **75 tests OK** (Lab 05 เดิม 46 + Lab 06 ใหม่ 29: `tests/test_fet_bias.py` 22, `tests/test_fet_page.py` 7)
+- `tests/test_fet_bias.py`: coverage EE01–EE09, hand-calculated reference values, JFET/d-MOSFET/e-MOSFET behavior, physical root selection, cutoff, ohmic warning, invalid values, sensitivity (รวมทิศทาง RS ที่ถูกต้อง), model limits
+- `tests/test_fet_page.py`: structure/UI ids, no external resources, embedded solver/graph/circuit functions, self-check data seeded from Python, `outputs/fet_analyzer.html` ตรงกับ generator, CLI เขียนหน้าเว็บ และ headless-browser test ที่รัน JavaScript จริง (Chrome/Edge; ข้ามอัตโนมัติถ้าเครื่องไม่มีเบราว์เซอร์) ตรวจ self-check, Shockley cutoff graph, invalid state และการคง bias เมื่อเปลี่ยนชนิด FET
 
 หน้าเว็บที่ตรวจ: `outputs/fet_analyzer.html` · self-check ในหน้าเว็บ (โหลดจาก `file://`):
 
@@ -164,16 +164,18 @@ VDS,sat = VGSQ − VT = 4 − 2 = 2.000 V
 | EE03 (JFET Divider) — [`lab06-ee03-overview.png`](evidence/lab06-ee03-overview.png) | เส้น Shockley (teal) ตัดเส้น Bias เอียง (orange) ที่ Q; จุด Q อยู่บน Drain Load Line (blue) พร้อมเส้นประไปแกน | Q = `(−1.127 V, 4.127 mA)`; Bias line `ID = (3 − VGS)/1` ที่ `VGS=−1.127` → `4.127 mA` ✓; Load line `ID = (15 − VDS)/(1+1)` ที่ `VDS=6.746` → `4.127 mA` ✓ |
 | EE06 (d-MOSFET Divider) — [`lab06-ee06-graphs.png`](evidence/lab06-ee06-graphs.png) | เส้น Shockley ตัด Bias line ที่ Q ในโหมด VGS บวก; Q อยู่บน Load line | Q = `(0.747 V, 11.266 mA)`; Bias line `ID = (3 − VGS)/0.2` → `11.266 mA` ✓; Load line `ID = (15 − VDS)/0.7` ที่ `VDS=7.114` → `11.266 mA` ✓ |
 | EE09 (e-MOSFET Feedback) — [`lab06-ee09-graphs.png`](evidence/lab06-ee09-graphs.png) | เส้น Square-law ตัด Feedback line ที่ Q (โซน VGS > VT); Q อยู่บน Load line | Q = `(4.000 V, 4.000 mA)`; Feedback line `ID = (12 − VGS)/2` → `4.000 mA` ✓; Load line `ID = (12 − VDS)/2` ที่ `VDS=4` → `4.000 mA` ✓ |
+| EE01 Shockley Cutoff `VG = −6 V < VP` — [`lab06-ee01-cutoff-graphs.png`](evidence/lab06-ee01-cutoff-graphs.png) | กราฟ A แสดงเส้น Bias ตั้งที่ `VGS = −6 V` และ Q `(−6.00 V, 0.00 mA)` ที่ขอบล่างของแกน (หลังแก้ x-domain ให้รวม `VGSQ`); กราฟ B แสดง Q `(15.00 V, 0.00 mA)` ปลายล่างของ Load line | Q = `(−6.000 V, 0 mA)` → `VDSQ = VDD = 15 V`; `VDS,sat = 0 V` (cutoff) ✓; headless-browser test ตรวจ pixel สี Q บนกราฟ A (263 px) |
 
 - Self-check ทั้ง 9 preset ผ่าน และภาพรวมหน้าเว็บ EE03 แสดงค่า Q ตรงกับกราฟทั้งสอง
 - เมื่อแก้พารามิเตอร์ กราฟ วาด Q และเส้นใหม่ทุกครั้ง (`renderAll` เรียก `drawTransferGraph` และ `drawLoadLineGraph`); สังเกตได้จาก Sensitivity S1–S3 และการทดสอบในเบราว์เซอร์
 - เมื่อ Region เป็น ohmic/cutoff กราฟยังแสดง Q ตามผลคำนวณจริงและมี Warning/Cutoff ชัดเจน ไม่ประกาศ PASS
+- หมายเหตุการแก้ไข: เดิม `drawTransferGraph` ใช้ `xMin = VP × 1.12` ทำให้ Shockley cutoff ที่ `VGSQ < VP` (เช่น EE01 `VG = −6 V`) มี Q และ Bias line หลุดออกนอกกราฟ; แก้เป็น `xMin = min(VP × 1.12, VGSQ − 0.25)` และเพิ่ม headless-browser regression test
 
 ## 5. Sensitivity — เปลี่ยนค่าแล้ว Q เปลี่ยนตามสมการ
 
 | ID | ฐาน → การเปลี่ยน | IDQ (mA) | VGSQ (V) | VDSQ (V) | VDS,sat (V) | Region / Status | คำอธิบายทิศทาง |
 |---|---|---:|---:|---:|---:|---|---|
-| S1 | EE02: `RS 1 → 2 kΩ` | 1.219224 | −2.438447 | 10.123106 | 1.561553 | saturation / PASS | เส้น `VGS = −ID·RS` ชันขึ้น (ความชัน `−1/RS`) → จุดตัดเลื่อนไปทาง ID ต่ำลง, VGS ลบมากขึ้น; `VDS = VDD − ID(RD+RS)` เพิ่มขึ้น |
+| S1 | EE02: `RS 1 → 2 kΩ` | 1.219224 | −2.438447 | 10.123106 | 1.561553 | saturation / PASS | เส้น `VGS = −ID·RS` **แบนลง** (ความชัน `−1/RS` ลดขนาดจาก −1 เป็น −0.5) → จุดตัดเลื่อนไปทาง ID ต่ำลง, VGS ลบมากขึ้น; `ID(RD+RS)` ลดจาก 6.00 V → 4.88 V ทำให้ `VDS = VDD − ID(RD+RS)` เพิ่มขึ้น |
 | S2 | EE07: `VG 4 → 3 V` (ยัง > VT) | 1.000 | 3.000 | 13.000 | 1.000 | saturation / PASS | overdrive `VGS − VT` ลดจาก 2 V → 1 V; Square-law ทำให้ ID ลดจาก 4 → 1 mA (∝ overdrive²); VDS เพิ่มขึ้น |
 | S3 | EE07: `VT 2 → 3 V` (VG คงที่ 4 V) | 1.000 | 4.000 | 13.000 | 1.000 | saturation / PASS | overdrive ลดจาก 2 V → 1 V เช่นกัน; VGSQ/VG ไม่เปลี่ยน แต่ IDQ ลดและ VDSQ เพิ่มขึ้น |
 
@@ -185,7 +187,7 @@ VDS,sat = VGSQ − VT = 4 − 2 = 2.000 V
 | 0 | 0.000 | 8.000 | 11.000 | 4.000 | PASS (`ID = IDSS`) |
 | +1 | 1.000 | 12.500 | 8.750 | 5.000 | PASS (enhancement mode; preset EE04) |
 
-> ข้อสังเกต S1: เมื่อ `RS` เพิ่มขึ้น แรงดันตกคร่อม `RS` มีสัดส่วนมากขึ้นในสมการ `VDS = VDD − ID(RD+RS)` แต่ ID ลดลงมากพอจน VDSQ สุทธิเพิ่มขึ้น (จาก 9 → 10.123 V)
+> ข้อสังเกต S1: เมื่อ `RS` เพิ่มขึ้น `RD+RS` เพิ่มจาก 3 → 4 kΩ แต่ ID ลดลงจาก 2 → 1.219 mA มากพอ ทำให้แรงดันตกคร่อม `ID(RD+RS)` ลดจาก 6.00 → 4.88 V และ VDSQ สุทธิเพิ่มขึ้นจาก 9 → 10.123 V (ไม่ใช่เพราะแรงดันตกคร่อมเพิ่มขึ้น)
 
 ## 6. Model Limits — Cutoff / Warning / Invalid
 
@@ -210,13 +212,15 @@ VDS,sat = VGSQ − VT = 4 − 2 = 2.000 V
 |---|---|---|
 | เปิดจาก `file://` ได้ ไม่มี server/CDN | PASS | เปิด `outputs/fet_analyzer.html` ใน Chromium; test `has_no_external_resources` ผ่าน (ไม่มี `http://`, `https://`, `<script src=`, `<link`) |
 | เลือก preset EE01–EE09 ได้ | PASS | วนทั้ง 9 preset ในเบราว์เซอร์: badge PASS, ค่าตรงตาราง Coverage, วงจร SVG เปลี่ยนตามชนิด/ไบอัส |
-| ชนิด FET ↔ ไบอัสที่รองรับ | PASS | เปลี่ยนเป็น `e-MOSFET` → ตัวเลือก `fixed, divider, feedback` (โหลด EE07); เลือก `divider` → EE08; เปลี่ยนเป็น `JFET` → `fixed, self, divider` (โหลด EE01) |
+| ชนิด FET ↔ ไบอัสที่รองรับ | PASS | เปลี่ยนเป็น `e-MOSFET` → ตัวเลือก `fixed, divider, feedback`; ถ้าไบอัสเดิมรองรับจะคงไว้ (เช่น EE03 Divider → e-MOSFET → EE08 Divider); ถ้าไม่รองรับจึงตกไปตัวแรก (headless test ตรวจ EE03 → e-MOSFET = EE08/divider) |
 | แสดงเฉพาะพารามิเตอร์ที่ใช้ | PASS | EE01: `vdd,rd,vg,idss,vp`; EE02: `vdd,rd,rs,idss,vp`; EE03: +`r1,r2`; EE07: `vdd,rd,vg,vt,k`; EE08: +`rs,r1,r2`; EE09: `vdd,rd,vt,k` |
 | หน่วยครบ | PASS | control labels: `V`, `kΩ`, `mA`, `mA/V²`; ผลลัพธ์: `mA`, `V`; node voltages ระบุอ้างอิง `GND = 0 V` |
 | slider + number input + reset | PASS | เลื่อน `RD` slider → number เปลี่ยนและ preset เป็น "กำหนดเอง"; กด reset → กลับเป็นค่า preset เดิมและ Q กลับมา |
 | วงจรสอดคล้องกับ topology | PASS | `circuitSvg`: JFET/d-MOSFET/e-MOSFET ใช้สัญลักษณ์ต่างกัน; Self มี `RG 1 MΩ`, `RS`; Divider มี `R1,R2,RS,IG≈0`; Feedback มี `RG 1 MΩ` ต่อ Drain–Gate, `RS=0`; Fixed มี `VG` source grounded |
-| กราฟ A/B และ Q | PASS | ภาพหลักฐาน EE03/EE06/EE09; Q ตรงผลคำนวณและอยู่บนเส้นทั้งสอง |
-| Warning/Cutoff/Invalid | PASS | L1–L3 และการทดสอบ Invalid เพิ่มเติมข้างต้น |
+| กราฟ A/B และ Q | PASS | ภาพหลักฐาน EE03/EE06/EE09/EE01-cutoff; Q ตรงผลคำนวณและอยู่บนเส้นทั้งสอง (รวม Shockley cutoff `VGSQ < VP`) |
+| Warning/Cutoff/Invalid | PASS | L1–L3 และการทดสอบ Invalid เพิ่มเติมข้างต้น; กราฟ A ยังแสดง Q/Bias line ขณะ Shockley cutoff |
+| คำอธิบาย Sensitivity/Q&A | PASS | ตรวจข้อความ: ใช้คำว่า "แบนลง" (ไม่ใช่ "ชันขึ้น") และอธิบาย `ID(RD+RS)` 6.00→4.88 V ถูกต้อง |
+| Self-check FAIL gating | PASS | `updateResult` ตรวจ `lastSelfCheck.allPass`; ถ้า FAIL จะเปลี่ยน badge เป็น `WARNING` และแสดงข้อความ SELF-CHECK FAIL แทน PASS (implemented; ไม่มี FAIL ในการทดสอบปกติ) |
 | ไม่มี console error | PASS | เก็บ console ระหว่างทุก interaction ที่ทดสอบ: 0 error |
 | Self-check ในหน้าเว็บ | PASS | `Coverage EE01–EE09: 9/9 PASS · Model limits: 3/3 PASS · Sensitivity: 3/3 PASS` |
 | `outputs/fet_analyzer.html` เป็นเวอร์ชันล่าสุด | PASS | test `test_outputs_fet_analyzer_page_is_current` เปรียบเทียบไฟล์กับ generator |
@@ -227,7 +231,8 @@ VDS,sat = VGSQ − VT = 4 − 2 = 2.000 V
 - `docs/evidence/lab06-ee03-overview.png` — ภาพรวมหน้าเว็บ EE03 (ผล Q, วงจร, สมการ, กราฟทั้งสอง, self-check)
 - `docs/evidence/lab06-ee06-graphs.png` — กราฟ EE06 (d-MOSFET Divider; Q อยู่โซน VGS บวก)
 - `docs/evidence/lab06-ee09-graphs.png` — กราฟ EE09 (e-MOSFET Feedback; Square-law × Feedback line)
-- `tests/test_fet_bias.py`, `tests/test_fet_page.py` — automated tests
+- `docs/evidence/lab06-ee01-cutoff-graphs.png` — กราฟ EE01 Shockley Cutoff `VG = −6 V` (Q/Bias line ยังอยู่บนกราฟ A หลังแก้ x-domain)
+- `tests/test_fet_bias.py`, `tests/test_fet_page.py` — automated tests (รวม headless-browser JS execution test)
 
 ## 9. ข้อจำกัดที่ยังเหลือ (โดยเจตนา)
 

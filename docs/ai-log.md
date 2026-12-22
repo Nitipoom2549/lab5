@@ -105,6 +105,7 @@ Explain units and show the exact run command. Do not add a web app.
 | 14 | ต้องการ web UI ที่เปิดจาก `file://` ได้จริงและไม่หลอกผล | (ตาม requirement) "สร้างหน้าเว็บ + self-check จาก Python" | สร้าง `src/fet_page_js.py` (solver JS คู่ขนาน, UI, SVG circuit, canvas 2 กราฟ, self-check), `src/fet_page.py` (HTML/CSS template + ฝัง `PRESETS`/`SELF_CHECK` จาก Python), เชื่อม `src/main.py` | ผ่าน 6 tests; `outputs/fet_analyzer.html` ถูก generate และตรวจว่าไม่มี external resource |
 | 15 | ต้องการเห็นการทำงานจริงในเบราว์เซอร์ | "ตรวจในเบราว์เซอร์ทุก EE01–EE09, warning/cutoff/invalid, sensitivity, console error" | เปิด `outputs/fet_analyzer.html` ด้วย Chromium ผ่าน browser tool; วน preset EE01–EE09, เปลี่ยนชนิด/ไบอัส, slider/number, reset, ป้อน invalid; ตรวจ self-check และ console | พบว่าได้ `9/9 + 3/3 + 3/3 PASS`, Q ตรงทุกกรณี, `console error = 0`; ปรับ `VDS,sat` ใน Cutoff เป็น 0 V และล้าง stale labels ตอน invalid แล้วตรวจซ้ำ |
 | 16 | ต้องการหลักฐานครบ 5 ด้านตามใบงาน | "บันทึก validation, README, AI log, ภาพหลักฐาน" | เขียน `docs/lab06-design.md`, `docs/lab06-validation.md` (Coverage, Equation Consistency 4 ตัวอย่าง, Graphical Q-point, Sensitivity, Model Limits), อัปเดต `README.md`, `docs/ai-log.md`, เก็บภาพ `docs/evidence/*.png` | เอกสารและหลักฐานตรงกับผลรันจริง; `py -m unittest discover -s tests -t .` → **74 tests OK** |
+| 17 | ต้องการให้ตรวจและตัดคะแนนตาม Rubric ใบงานก่อนส่ง | "ตรวจแล้วตัดคะแนนจากเกณฑ์ที่ส่งให้" | ตรวจตาม Rubric 10 คะแนน + code review พบ 3 ประเด็นหลัก: (1) กราฟ Transfer หาย Q/Bias line เมื่อ Shockley cutoff `VGSQ < VP`; (2) คำอธิบาย S1/Q&A บอก RS ทำให้เส้น "ชันขึ้น" และบอกสาเหตุ VDS เพิ่มผิด; (3) เอกสารอ้างว่าไม่แสดง PASS เมื่อ self-check FAIL แต่ยังไม่ implement | ประเมินได้ 8.8/10; แก้ `xMin` ให้รวม `VGSQ − 0.25`, แก้คำอธิบายเป็น "แบนลง" + `ID(RD+RS)` 6.00→4.88 V, implement PASS gate ด้วย `lastSelfCheck.allPass`, คง bias เมื่อเปลี่ยนชนิด FET, แก้ลูกศร body MOSFET, เพิ่ม headless-browser test (Chrome/Edge) และอัปเดตเอกสาร/ภาพหลักฐาน; `75 tests OK` |
 
 ### 9.2 การตัดสินใจออกแบบสำคัญของ Lab 06
 
@@ -120,10 +121,10 @@ Explain units and show the exact run command. Do not add a web app.
 
 ### 9.3 ผลการตรวจ Lab 06
 
-- `py -m unittest discover -s tests -t . -v` → **74 tests OK** (Lab 05 เดิม 46 + Lab 06 28)
+- `py -m unittest discover -s tests -t . -v` → **75 tests OK** (Lab 05 เดิม 46 + Lab 06 29) รวม headless-browser test ที่รัน JavaScript จริง
 - `py src/main.py` → สร้าง output เดิมครบ + `outputs/fet_analyzer.html` (output เดิมของ Lab 05 ไม่เปลี่ยน)
 - เบราว์เซอร์ (`file://`): self-check `Coverage EE01–EE09: 9/9 PASS · Model limits: 3/3 PASS · Sensitivity: 3/3 PASS`; `console error = 0`
-- หลักฐานภาพ: `docs/evidence/lab06-ee03-overview.png`, `lab06-ee06-graphs.png`, `lab06-ee09-graphs.png`
+- หลักฐานภาพ: `docs/evidence/lab06-ee03-overview.png`, `lab06-ee06-graphs.png`, `lab06-ee09-graphs.png`, `lab06-ee01-cutoff-graphs.png`
 - รายละเอียดสมการ/ตารางตรวจทั้งหมดอยู่ใน [`docs/lab06-validation.md`](lab06-validation.md) และ [`docs/lab06-design.md`](lab06-design.md)
 
 ### 9.4 หมายเหตุความซื่อสัตย์
@@ -131,3 +132,4 @@ Explain units and show the exact run command. Do not add a web app.
 - ค่าตัวเลขทั้งหมดในเอกสาร Lab 06 มาจากการรัน `src/fet_bias.py`/`src/fet_page.py` และการทดสอบในเบราว์เซอร์จริง ไม่ได้คัดลอกจากตัวอย่างในใบงานโดยไม่ตรวจ
 - ค่าที่ใบงานไม่ได้กำหนด (EE01, EE05) ถูกเลือกและอธิบายเหตุผลไว้ใน README และ `docs/lab06-design.md` §7
 - ข้อจำกัด (DC อุดมคติ, ไม่คำนวณ Q ใหม่แบบ piecewise ใน Ohmic, Feedback Source grounded) ถูกระบุไว้ใน README และ validation แทนการซ่อน
+- การแก้ไขหลัง self-review (แถว 17): ระบุชัดว่าจุดที่พบก่อนแก้คือกราฟ Shockley cutoff หลุดขอบ, คำอธิบายทิศทาง RS ผิด และ PASS gate ยังไม่ implement; หลังแก้ได้ตรวจซ้ำในเบราว์เซอร์และ headless test แล้ว (ดู `docs/lab06-validation.md` §4, §5, §7)

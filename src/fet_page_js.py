@@ -494,9 +494,10 @@ PAGE_JS = r"""
     setText("vd", fmtFixed(q.vd_v, 3) + " V");
 
     var badge = byId("status-badge");
+    var selfCheckFailed = lastSelfCheck && lastSelfCheck.allPass === false;
     if (q.region === "saturation") {
-      badge.textContent = "PASS";
-      badge.className = "badge pass";
+      badge.textContent = selfCheckFailed ? "WARNING" : "PASS";
+      badge.className = selfCheckFailed ? "badge warn" : "badge pass";
     } else if (q.region === "cutoff") {
       badge.textContent = "CUTOFF";
       badge.className = "badge cutoff";
@@ -509,8 +510,13 @@ PAGE_JS = r"""
     }
     var warning = byId("warning");
     if (q.status === "PASS") {
-      warning.style.display = "none";
-      warning.textContent = "";
+      if (selfCheckFailed) {
+        warning.style.display = "block";
+        warning.textContent = "SELF-CHECK FAIL — ตารางตรวจสอบภายในหน้าเว็บไม่ผ่าน จึงไม่ยืนยันผล PASS";
+      } else {
+        warning.style.display = "none";
+        warning.textContent = "";
+      }
     } else {
       warning.style.display = "block";
       if (q.region === "cutoff") {
@@ -597,15 +603,15 @@ PAGE_JS = r"""
     } else if (family === "dmosfet") {
       s.push("<path d=\"M290 150 V250\" stroke-width=\"4\"/>");
       s.push("<path d=\"M270 172 V228\"/>");
-      s.push("<path d=\"M344 222 H296\" marker-end=\"url(#bmarrow)\"/>");
-      s.push("<path d=\"M344 222 V240\"/>");
+      s.push("<path d=\"M344 232 H292\" marker-end=\"url(#bmarrow)\"/>");
+      s.push("<path d=\"M344 232 V240\"/>");
     } else {
       s.push("<path d=\"M290 150 V177\" stroke-width=\"4\"/>");
       s.push("<path d=\"M290 188 V212\" stroke-width=\"4\"/>");
       s.push("<path d=\"M290 224 V250\" stroke-width=\"4\"/>");
       s.push("<path d=\"M270 172 V228\"/>");
-      s.push("<path d=\"M344 222 H296\" marker-end=\"url(#bmarrow)\"/>");
-      s.push("<path d=\"M344 222 V240\"/>");
+      s.push("<path d=\"M344 232 H292\" marker-end=\"url(#bmarrow)\"/>");
+      s.push("<path d=\"M344 232 V240\"/>");
     }
     /* D and S terminal taps */
     s.push("<path d=\"M290 160 H344\"/>");
@@ -865,7 +871,8 @@ PAGE_JS = r"""
       yMax = deviceAt(xMax);
     } else {
       deviceAt = function (vgs) { return shockley(params.idss, params.vp, vgs); };
-      xMin = params.vp * 1.12;
+      /* Keep the Q point inside the Shockley x-domain (e.g. cutoff when VGSQ < VP). */
+      xMin = Math.min(params.vp * 1.12, q.vgsq_v - 0.25);
       var posRef = Math.max(0, q.vgsq_v, (bias === "fixed" || bias === "divider") ? vgRef : 0);
       if (family === "dmosfet") posRef = Math.max(posRef, 0.5 * Math.abs(params.vp));
       xMax = posRef > 0 ? posRef * 1.18 : Math.max(0, q.vgsq_v) * 1.18;
@@ -1149,7 +1156,8 @@ PAGE_JS = r"""
     });
     byId("family").addEventListener("change", function () {
       var family = this.value;
-      updateBiasOptions(family);
+      var previousBias = byId("bias").value;
+      updateBiasOptions(family, previousBias);
       var spec = findPresetByCombo(family, byId("bias").value) ||
         findPresetByCombo(family, SUPPORTED_BIASES[family][0]);
       if (spec) loadPreset(spec.id);
@@ -1183,8 +1191,8 @@ PAGE_JS = r"""
       loadPreset(lastPresetId);
     });
 
-    loadPreset("EE02");
     runSelfCheck();
+    loadPreset("EE02");
     window.__fetApi = {
       solveQPoint: solveQPoint,
       presets: PRESETS,
